@@ -33,6 +33,7 @@ create table offerings (
   notice_hours int check (notice_hours between 0 and 2160),   -- empty: as the shop
   advance_percent int check (advance_percent between 25 and 100),
   courier_paise bigint check (courier_paise >= 0),            -- empty: cannot be sent
+  takes_words boolean not null default false,                  -- the buyer is asked for the words on it
   design_first boolean not null default false,
   steps text[] not null default '{}' check (cardinality(steps) <= 6),
   fresh_days smallint not null default 2 check (fresh_days between 0 and 60),      -- made at most so many days before

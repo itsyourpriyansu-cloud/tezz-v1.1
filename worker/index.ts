@@ -2,10 +2,14 @@
 import { healthPool, pool, requireWall } from '../src/core/db.ts'
 import { info, kindOf, problem } from '../src/core/log.ts'
 import { settings } from '../src/core/settings.ts'
+import { listenToNext } from '../src/modules/ai/index.ts'
+import { doNextLater, readNext, sendNext } from '../src/modules/flows/index.ts'
+import { renewKeys } from '../src/modules/instagram/index.ts'
 import { askBank, sendNextRefund } from '../src/modules/money/index.ts'
 import { sendNextAlert } from '../src/modules/news/index.ts'
 import { runTimers } from '../src/modules/orders/index.ts'
 import { deleteOldPhotos } from '../src/modules/photos/index.ts'
+import { lookAtNextDomain } from '../src/modules/shops/index.ts'
 
 await requireWall()
 
@@ -26,6 +30,12 @@ every(settings.timerMs, 'timers', async () => {
 })
 every(15_000, 'ask_bank', askBank)                           // alone, so a slow bank stops nothing else
 every(2_000, 'alerts', async () => { while (await sendNextAlert()); })
+every(2_000, 'listen', async () => { while (await listenToNext()); })
+every(1_000, 'instagram_read', async () => { while (await readNext()); })
+every(1_000, 'instagram_send', async () => { while (await sendNext()); })
+every(5_000, 'later', async () => { while (await doNextLater()); })
+every(3_600_000, 'instagram_keys', renewKeys)
+every(10_000, 'domains', async () => { while (await lookAtNextDomain()); })
 every(5_000, 'refunds', async () => { while (await sendNextRefund()); })
 every(3_600_000, 'clean_up', async () => {
   const gone = (await pool.query<{ id: string }>('select delete_old() id')).rows.map(r => r.id)

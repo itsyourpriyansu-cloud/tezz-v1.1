@@ -1,6 +1,6 @@
 # 17. The flow map
 
-Written 1 January 2027. Designed, with a working try-out: [flow-map](flow-map/index.html). Drawn in Brilliant on the canvases `12 Flow map phone`, `tablet` and `laptop`. **Not in the app.** What happens behind it stands in [plan 58](../2-system/plans/messages/58-flow-map.md).
+Written 1 January 2027. Designed, with a working try-out: [flow-map](flow-map/index.html). Drawn in Brilliant on the canvases `12 Flow map phone`, `tablet` and `laptop`. **In the app since the same day**, for Instagram: [the page](../../web/seller/flow.js). There the bar has no microphone, the map has no zoom because it fits, and lines are not curved. What happens behind it stands in [plan 58](../2-system/plans/messages/58-flow-map.md).
 
 **To open it:** in a terminal in this folder, `python -m http.server 8898`, then `http://127.0.0.1:8898/flow-map/index.html`. The switch on top right shows it as a phone. Nothing is sent. On this page a short list of words plays Mark-3.
 

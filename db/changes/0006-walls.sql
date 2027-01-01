@@ -35,9 +35,9 @@ do $$ begin
 end $$;
 
 -- ── the desk. Counts and names of shops, never a buyer ──
-create function desk_shops() returns table (id uuid, handle text, name text, kind text, status text, city text, fssai text, asked_at timestamptz, waiting boolean)
+create function desk_shops() returns table (id uuid, handle text, name text, kind text, status text, city text, fssai text, fssai_ends_on date, asked_at timestamptz, waiting boolean)
 language sql stable security definer set search_path = public, pg_temp as $$
-  select s.id, s.handle, s.name, s.kind, s.status, s.city, s.fssai, c.asked_at, c.status = 'waiting' from stores s
+  select s.id, s.handle, s.name, s.kind, s.status, s.city, s.fssai, s.fssai_ends_on, c.asked_at, c.status = 'waiting' from stores s
   left join lateral (select * from shop_checks where store_id = s.id order by asked_at desc limit 1) c on true
   order by c.status = 'waiting' desc nulls last, c.asked_at desc nulls last limit 200
 $$;
@@ -48,7 +48,7 @@ create function needs_admin() returns table (what text, n bigint) language sql s
   select 'shops_waiting', count(*) from shop_checks where status = 'waiting'
   union all select 'problems_open', count(*) from problems where seen_at is null
   union all select 'refunds_failed', count(*) from refunds where status = 'failed'
-  union all select 'danger_open', count(*) from notices where event = 'danger' and done_at is null and for_role = 'shop'
+  union all select 'danger_open', count(*) from notices where event in ('danger', 'hurt') and done_at is null and for_role = 'shop'
 $$;
 create function system_now() returns table (what text, n bigint) language sql stable security definer set search_path = public, pg_temp as $$
   select 'database_bytes', pg_database_size(current_database())
@@ -115,10 +115,12 @@ declare old text[];
 begin
   foreach old slice 1 in array array[['sign_in_codes', 'ends_at < now() - interval ''1 day'''], ['sessions', 'ends_at < now()'], ['limits', 'ends_at < now()'],
     ['links', 'ends_at < now() - interval ''30 days'''], ['notices', 'made_at < now() - interval ''62 days'''],      -- alerts go with them, and a month has to be counted
-    ['jobs', 'done_at < now() - interval ''30 days'''], ['bank_news', 'at < now() - interval ''90 days'''], ['problems', 'at < now() - interval ''90 days''']] loop
+    ['jobs', 'done_at < now() - interval ''30 days'''], ['bank_news', 'at < now() - interval ''90 days'''], ['problems', 'at < now() - interval ''90 days'''],
+    ['helper_talk', 'at < now() - interval ''90 days'''], ['helper_jobs', 'at < now() - interval ''90 days'''],
+    ['meta_news', 'at < now() - interval ''7 days'''], ['outbox', 'done_at < now() - interval ''60 days'''], ['comments', 'at < now() - interval ''90 days'''], ['flow_runs', 'created_at < now() - interval ''1 year''']] loop
     execute format('delete from %I where ctid in (select ctid from %I where %s limit 5000)', old[1], old[1], old[2]);
   end loop;
-  return query delete from media where id in (select m.id from media m where m.delete_after < now() limit 500) returning id;
+  return query delete from media where id in (select m.id from media m where m.delete_after < now() and not exists (select from messages x where x.photo = m.id) limit 500) returning id;      -- one that a talk still shows would stop all cleaning
 end $$;
 -- PostgreSQL lets everybody call every function. Here only app_user may, in later files too.
 revoke execute on all functions in schema public from public;

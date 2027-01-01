@@ -84,7 +84,42 @@ Also added, because the built app has them and the design did not:
 | S28, Excel | The four sheets, reading, old and new side by side, changed here meanwhile, undo this file |
 | S35, saved answers | The hard questions from buyers, and who answers each |
 
+**Built in the app on 1 January 2027**, read in the code for 320 px, keyboard and screen reader, and not yet seen on a real phone:
+
+| Screens | What is there |
+|---|---|
+| 46 to 52 | The heart on every item, saved items with today's price, signing in, name and address, messages, my shops, your data: see, download, delete |
+| 54, 56 | Page not here, terms and privacy. The words of a lawyer are still missing |
+| 58 | The page for the driver. Without the buyer's name and without a price |
+| S79 | The microphone: 30 seconds, the seconds that are left, how loud it is. Every fault has words |
+| Sign in, seller and desk | For a tester with a sign-in link: one button, "Sign in" |
+
+| Seller: S7, S8, S12 | The calendar as list, day, week and month. Tasks that repeat and remind |
+| Seller: S56, S57, S61, S63, S64, S71, S79 to S82 | Links with a code to scan, numbers, one buyer, every payment, the helper with its name, what it did, what you can say, the list for the kitchen |
+| Seller: channels | Instagram, Facebook and WhatsApp on one page |
+| A1 to A12 | Our own desk |
+
+All were opened at 320 px and on a laptop on this PC: nothing is cut. **Not built:** a second price (S24), help (S38), and the screens of step 13.
+
+53, how to measure, is not built. The days in the calendar are 44 px high, and at 320 px only about 35 px wide, because seven have to stand side by side.
+
 The rules behind them: [plan 55](../2-system/plans/messages/55-replies-offers-and-voice.md). The new look of item, bag and chat: [file 16](8-item-bag-chat.md).
+
+## Built like the drawings, evening of 1 January 2027
+
+Every drawn screen with a server behind it was compared with its drawing and built again: 116 screens, on phone, tablet and laptop, light and dark.
+
+**Not built, 37 screens:** bookings, visits, packs, classes, courses and files (buyer 27 to 45), S14, S15, S39 to S46, S48 to S55. Their server parts come with step 13.
+
+**Not built, 4 more:** online payment (08), the check of a new phone (26), body measures (53), answers in other languages (S60).
+
+**States that were drawn and are left out, because the server does not know them yet:**
+
+- **Buyer:** name of the courier, gift wrap, colours and video of an item, "the shop is writing".
+- **Seller:** a second price, visits to the page (S61), "Shorter" and "In Hindi" in a chat (S23). Twenty-four hours after the last message you copy the reply and open WhatsApp yourself (S22).
+- **Our desk:** photo of the licence, stopping the replies of one shop, how fast the screens feel.
+
+**Different on purpose:** a sheet keeps its round X, because it also closes with a keyboard. Empty fields say what is missing.
 
 ## The last 74, drawn on 31 December 2026
 

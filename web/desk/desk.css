@@ -1,0 +1,16 @@
+/* Our own desk: only what the shared look and web/buyer/rows.css do not have. */
+.places a { white-space: nowrap } .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px } .quiet.stop { color: var(--stop) }
+.me { color: var(--soft); text-decoration: none; min-height: 44px; min-width: 44px; display: grid; place-items: center } .offline svg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 10px }
+.plain-note { color: inherit; text-decoration: none } .line .age { flex: none } .card.list > h2 { padding: 12px 0 2px } .card.list > h2 + .line::before { content: none } .card.list > h2 + * { border-top: 0 }
+.sign.letter { width: 40px; height: 40px; border-radius: 20px; font-size: 16px } .list > * + .line:has(> .letter)::before { left: 52px }
+@media (min-width: 600px) { .places, .only-phone { display: none } .me { font-size: 15px } .sign.letter { width: 32px; height: 32px; border-radius: 16px } .list > * + .line:has(> .letter)::before { left: 44px } }
+@media (max-width: 359px) { .places { grid-auto-columns: auto } .places a { font-size: 13px; min-width: 44px } .days .meter { display: none } }
+.card hr { width: 100%; height: 1px; margin: 0; border: 0; background: var(--line) } .sum .strong * { font-weight: 600; color: var(--ink); font-size: 16px } .sum .green dd { color: var(--money); font-weight: 600 }
+.sum a { color: var(--tap); text-decoration: none; padding: 12px 0; margin: -12px 0 } .line .photo.small { width: 44px; height: 44px } .big-photo { width: 100%; max-height: 320px; object-fit: contain; border-radius: 20px; background: var(--fill) }
+.parts .line { min-height: 72px } .part > svg:first-child { width: 20px; height: 20px; flex: none; color: var(--money) } .part.is-needs > svg:first-child { color: var(--needs) } .part.is-stop > svg:first-child { color: var(--stop) }
+.before { display: block } .days dd { display: flex; align-items: center; gap: 12px } .days .meter { width: 72px; flex: none } .days span { white-space: nowrap } .days small { min-width: 64px } .card p a { color: var(--tap); text-decoration: none; padding: 12px 0; margin: -12px 0 } .brand { display: none }
+@media (min-width: 600px) {
+  .page:has(> .brand) { position: relative; padding-top: 111px } .brand { display: block; position: absolute; top: 24px; left: calc(50% - 50vw + 24px); font-size: 18px; line-height: 24px }
+}
+@media (min-width: 1024px) { .page:has(> .brand) { padding-top: 129px } .brand { left: calc(50% - 50vw + 64px) } }
+@media (max-width: 599px) { .days .meter { width: 40px } }

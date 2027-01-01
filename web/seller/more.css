@@ -1,0 +1,68 @@
+/* The seller pages for shop, items, settings, offers and replies: only what the shared look does not have. */
+.field:has(.why:not(:empty)) small { display: none } .code-field input { border-radius: 12px; padding-right: 0 } .card .chip { font-size: 14px; line-height: 20px } .card legend { font-size: 16px }
+/* opening a shop */
+.brand { display: none } .foot .under { padding-inline: 32px; text-wrap: balance } .foot .under a { color: inherit; text-decoration: none } .foot .quiet { justify-self: center; text-decoration: none; display: grid; place-items: center }
+.photo-box { height: 180px; border-radius: 20px; overflow: hidden; display: grid; align-content: center; justify-items: center; gap: 4px; background: var(--tap-bg); color: var(--tap); cursor: pointer; text-align: center }
+.photo-box img { width: 100%; height: 100%; object-fit: cover } .photo-box.there { align-content: stretch } .photo-box svg { width: 32px; height: 32px; margin-bottom: 4px } .photo-box small { color: var(--soft) } .photo-box:focus-within { outline: 2px solid var(--ink); outline-offset: 3px }
+.going-up { display: grid; gap: 8px } .going-up i { height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); display: grid } .going-up i::before { content: ""; width: 40%; border-radius: 3px; background: var(--tap-in); animation: going-up 1.4s ease-in-out infinite alternate }
+@keyframes going-up { to { transform: translateX(150%) } }
+@media (prefers-reduced-motion: reduce) { .going-up i::before { animation: none; width: 100% } }
+.plain-line { color: inherit; text-decoration: none; position: relative } .plain-line::after { content: ""; position: absolute; inset: -12px 0 } .path .is-now .plain-line { color: var(--tap) }
+/* the code in six white boxes, outside a card */
+.page > .code-field .boxes { grid-template-columns: repeat(6, 48px) } .page > .code-field i { height: 56px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line) } .page > .code-field i:not(.on)::before { content: "\2212" }
+.page > .code-field input { width: 336px; min-height: 56px; padding-left: calc(24px - .312em); letter-spacing: calc(56px - .624em) } .page > .code-field:has([aria-invalid=true]) i { box-shadow: inset 0 0 0 1.5px var(--stop) }
+.page > .code-field:not(:has([aria-invalid=true])):focus-within :is(i:first-child:not(.on), i.on + i:not(.on), i.on:last-of-type) { box-shadow: inset 0 0 0 1.5px var(--ink) } .page > .code-field > span:first-child { position: absolute }
+@media (max-width: 359px) { .page > .code-field .boxes { grid-template-columns: repeat(6, 40px) } .page > .code-field input { width: 288px; padding-left: calc(20px - .312em); letter-spacing: calc(48px - .624em) } }
+@media (min-width: 600px) {
+  .page:has(> .brand) { position: relative; padding-top: 111px } .brand { display: block; position: absolute; top: 24px; left: calc(50% - 50vw + 24px); font-size: 18px; line-height: 24px } .brand + .way { margin-bottom: -8px }
+  .foot .under { padding-inline: 0 }
+}
+@media (min-width: 1024px) { .page:has(> .brand) { padding-top: 129px } .brand { left: calc(50% - 50vw + 64px) } }
+.with-tap { align-items: center !important; box-shadow: inset 0 0 0 1px var(--rim) } .with-tap > p { flex: 1; min-width: 0 } .with-tap > .quiet { flex: none; font-size: 14px; padding-inline: 14px; box-shadow: none } .with-tap span { font-size: 12px !important; line-height: 16px !important }
+/* the shop */
+.raised { background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 1px 3px color-mix(in srgb, var(--shade) 7%, transparent) } .round.blue { color: var(--tap-in) } .does { flex: none; font-size: 14px; color: var(--tap) }
+.good > .more { position: absolute; top: 9px; right: 9px; width: 44px; height: 44px; padding: 0; border: 2px solid transparent; background: var(--solid); background-clip: padding-box } .line .face-of { flex: none; width: 32px; height: 32px }
+.card.list > h2 { padding: 12px 0 4px } .card.list > .tick { min-height: 60px }
+@media (min-width: 1024px) { .goods { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+/* one item */
+.first-photo { aspect-ratio: auto; height: 180px; border-radius: 20px } .field > .photo-box { width: 100% } .thumb { position: relative } .thumb .round { position: absolute; top: -12px; right: -12px; width: 44px; height: 44px; border: 9px solid transparent; background: var(--ink); background-clip: padding-box; color: var(--card) } .thumb svg { width: 12px; height: 12px }
+.field > .wrap:has(.thumb) { gap: 16px; padding-top: 8px } .row.low { align-items: flex-end } .row.low:has(small) { align-items: center } .row.low .round { height: 48px } .costs { width: 104px; flex: none } .part { padding-bottom: 12px; border-bottom: 1px solid var(--line) } .fixed { padding: 13px 16px }
+.card > .plain { justify-self: start } .card > .line.tick { border: 0 } .tight { padding-block: 6px } .tight > .tick { justify-content: space-between } .card.list > h2 + *, .card.list > h2 + .line::before { border: 0; content: none }
+.card > h2 + .line { min-height: 52px } .card > .chip { justify-self: start }
+/* settings */
+.chip.square { border-radius: 14px; width: 58px; padding: 0; justify-content: center } .chip.square:has(:checked) { box-shadow: inset 0 0 0 1px var(--tap-in) } .chip.square:has(:checked)::before { content: none } fieldset > .small { padding-top: 6px }
+.count.big { gap: 4px } .count.big .round { color: var(--tap-in) } .field .count input { width: 44px; padding: 0; text-align: center; background: none; box-shadow: none; font-size: 24px; font-weight: 600; appearance: textfield } .count input::-webkit-inner-spin-button { appearance: none } .field:not(:has(> .why:not(:empty))) .count + small { display: block }
+summary.plain { list-style: none } details[open] > summary.plain { margin-bottom: 8px }
+.two-lines { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.sum .yes { color: var(--money-in); font-weight: 600 } .people .letter { width: 40px; height: 40px; border-radius: 50%; font-size: 16px }
+.reading .bones i { height: 16px; width: 92% } .reading .bones i:nth-of-type(2) { width: 74% } .reading .bones i:nth-of-type(3) { width: 83% }
+.sum .big { font-size: 18px } .sum dt b { color: var(--ink) } .row.ends > h2.number { font-size: 18px } .line > .number { font-weight: 400; color: var(--mid) } .wish-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 20px }
+.page hr { width: 100%; height: 1px; border: 0; background: var(--line) } .figure { font-size: 24px; line-height: 32px; font-weight: 600 } .list > .stack:has(> .figure) { padding-top: 12px; gap: 4px } .list > .quiet { margin-block: 8px 12px } .list > .small { padding-bottom: 12px }
+.turn > .open { flex: 1; min-width: 0; min-height: 56px; display: grid; align-content: center; gap: 2px; text-align: left; color: inherit; text-decoration: none; font-weight: 400 } .turn small { color: var(--mid) }
+a.fact { text-decoration: none; color: inherit } a.fact > svg:last-child { width: 20px; height: 20px; color: var(--in); align-self: center } .nothing > .pet { width: 120px; height: 120px }
+.hit { min-width: 54px; min-height: 48px; display: grid; place-items: center; cursor: pointer }
+.foot .stack > .quiet { justify-self: stretch } label.line { cursor: pointer } label.line > svg:nth-last-child(2) { color: var(--soft); width: 18px; height: 18px } .line .two-lines { display: -webkit-box }
+.card.list > .row.ends { padding: 14px 0 6px } .card.list > .stack { padding: 14px 0 12px } .card.list > .row.ends + .line::before { content: none } #wrong { padding-bottom: 20px } .sum .total + .total { border: 0; padding-top: 0 }
+/* the shop and its page */
+.shop-photo { width: 88px; height: 88px; border-radius: 16px; flex: none } .small-tap { min-height: 44px; border-radius: 14px; font-size: 14px; width: fit-content; cursor: pointer } .wide-photo { display: block; cursor: pointer } .wide-photo .photo { height: 140px; aspect-ratio: auto; border-radius: 20px } .wide-photo svg { width: 30px; height: 30px }
+.wide-photo:focus-within, .small-tap:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 20px } .text-link { color: inherit; text-decoration: underline }
+/* numbers, payments, comments */
+.bar-row { display: grid; gap: 4px } .big-answer { min-height: 84px; display: grid; place-items: center; align-content: center; gap: 6px; padding: 8px; border-radius: 24px; font-weight: 600; cursor: pointer; background: var(--stop-bg); color: var(--stop); box-shadow: inset 0 0 0 1px var(--stop-rim) }
+.big-answer.money { background: var(--money-bg); color: var(--money); box-shadow: inset 0 0 0 1px var(--money-rim) } .big-answer svg { width: 26px; height: 26px } .round.clear { background: none; color: var(--soft) } .quiet.blue { background: var(--tap-on); box-shadow: none }
+.card .row > .letter { width: 40px; height: 40px; border-radius: 50%; font-size: 16px } .list > .sum { padding-block: 12px } .row > .clear { margin: -4px -8px -4px 0 }
+.meter.road { height: 8px; border-radius: 4px; background: var(--fill) } .meter.road::-webkit-progress-bar { background: var(--fill) } .meter.road::-webkit-progress-value { background: var(--tap-in); border-radius: 4px } .meter.road::-moz-progress-bar { background: var(--tap-in); border-radius: 4px }
+button.does { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: flex-end } nav.wrap > .chip { font-size: 14px; line-height: 20px }
+/* check and send, what went out */
+.said.whole { align-self: stretch; max-width: none; border-radius: 18px 18px 6px 18px; padding: 12px 14px } .said .soon { color: var(--tap) } .said time svg { width: 16px; height: 16px; color: var(--tap-in) }
+.made-of { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--money) } .made-of svg { width: 18px; height: 18px; flex: none; color: var(--money-in) }
+.row.from { min-height: 44px; margin-block: -4px -8px } a.does { min-height: 44px; display: flex; align-items: center; font-weight: 600; text-decoration: none } .does.start { justify-self: start; font-weight: 600; margin-block: -10px }
+.ready .tick { min-width: 44px; min-height: 44px; margin: -2px -6px -2px -10px; justify-content: center } .ready > .row { gap: 10px }
+.red-picks .chip:has(:checked) { background: var(--stop-bg); color: var(--stop); box-shadow: inset 0 0 0 2px var(--stop-in) }
+/* offers */
+.tick.ends > .grow > * { display: block } .both > .field, .both > .field input { min-width: 0; width: 100% }
+.ticket { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 24px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--rim) } .ticket > p { min-width: 0; overflow-wrap: anywhere } .ticket small { display: block; font-size: 14px; line-height: 20px; color: var(--mid) }
+.much { flex: none; min-width: 72px; height: 72px; padding-inline: 8px; border-radius: 22px; display: grid; place-items: center; font-size: 18px; color: var(--card); background: var(--in) } .much svg { width: 28px; height: 28px }
+.ticket.needs .much { color: #1A1918; background: var(--gold) }
+.plain-blue { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; color: var(--tap) } .plain-blue svg { width: 20px; height: 20px } .plain-blue + .small { margin-top: -8px }
+.both:has([type=date]) { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)) }
+.red-words { display: flex; align-items: center; gap: 8px; color: var(--stop) } .red-words svg { width: 20px; height: 20px; flex: none } .wrong-days .field:last-child input { box-shadow: inset 0 0 0 2px var(--stop-in) } .card > .tick.ends { justify-content: space-between }

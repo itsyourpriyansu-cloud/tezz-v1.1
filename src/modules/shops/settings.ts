@@ -1,9 +1,13 @@
 // Changing a shop. Only what was sent is changed.
+import { createHash } from 'node:crypto'
 import { type Db, inShop, one } from '../../core/db.ts'
 import { AppError } from '../../core/errors.ts'
 import { type Body, day, has, list, maybe, name, object, objects, oneOf, phone, text, time, typed, uuid, webAddress, whole, yes } from '../../core/input.ts'
+import { today } from '../../core/time.ts'
 import type { Member } from '../../http/route.ts'
 import { kindOfShop } from '../../rules/kinds.ts'
+import { nameFault, PETS } from '../../rules/pets.ts'
+import { refresh } from '../news/index.ts'
 import { usePhotos } from '../photos/index.ts'
 
 const bad = (field: string) => new AppError('BAD_INPUT', { field })
@@ -20,6 +24,13 @@ function instagram(v: unknown): string {
   return at
 }
 
+const FAULTS = { long: 'PET_NAME_LONG', signs: 'PET_NAME_SIGNS', taken: 'PET_NAME_TAKEN' } as const
+function helperName(v: unknown): string {
+  const wanted = typed(v).normalize('NFC').replace(/\s+/g, ' '), fault = nameFault(wanted)
+  if (fault) throw new AppError(FAULTS[fault], { field: 'helperName' })
+  return wanted
+}
+
 /** Each field that is simply one column: how to check it, and where it goes. */
 const FIELDS: Record<string, [column: string, check: (v: unknown) => unknown]> = {
   name: ['name', v => name(v, 'name')],
@@ -34,18 +45,41 @@ const FIELDS: Record<string, [column: string, check: (v: unknown) => unknown]> =
   cancelHours: ['cancel_hours', v => whole(v, 'cancelHours', 0, 720)],
   advancePercent: ['advance_percent', v => whole(v, 'advancePercent', 25, 100)],
   closedWeekdays: ['closed_weekdays', v => [...new Set(list(v, 'closedWeekdays', 7).map(d => whole(d, 'closedWeekdays', 0, 6)))]],
+  readyReplies: ['ready_replies', v => yes(v, 'readyReplies')],
+  helperPet: ['helper_pet', v => oneOf(v, 'helperPet', Object.keys(PETS))],
+  helperName: ['helper_name', helperName],
+  helperMoves: ['helper_moves', v => yes(v, 'helperMoves')],
   opens: ['opens', v => time(v, 'opens')],
   closes: ['closes', v => time(v, 'closes')],
 }
 
-export const saveSettings = (me: Member, b: Body) => inShop(me.storeId, async db => {
+/** Weekdays on which the shop opens and closes at other hours. Sunday is 0. */
+function otherHours(v: unknown): Record<string, [string, string]> {
+  return Object.fromEntries(Object.entries(object(v, 'otherHours')).map(([d, hours]) => {
+    const [from, until] = list(hours, 'otherHours', 2, 2).map(h => time(h, 'otherHours'))
+    if (!/^[0-6]$/.test(d) || until! <= from!) throw bad('otherHours')
+    return [d, [from!, until!]]
+  }))
+}
+export const saveSettings = (me: Member, b: Body) => inShop(me.storeId, db => saveSettingsIn(db, me, b))
+export async function saveSettingsIn(db: Db, me: Member, b: Body): Promise<void> {
   const now = (await one<{ kind: string; status: string; opens: string; closes: string }>(db, `select kind, status, to_char(opens, 'HH24:MI') opens, to_char(closes, 'HH24:MI') closes from stores where id = current_shop() for update`))!
   const set = new Map<string, unknown>()
   for (const [field, [column, check]] of Object.entries(FIELDS)) if (has(b, field)) set.set(column, check(b[field]))
   if (String(set.get('closes') ?? now.closes) <= String(set.get('opens') ?? now.opens)) throw bad('closes')
+  if (has(b, 'otherHours')) set.set('other_hours', JSON.stringify(otherHours(b.otherHours)))
+  if (has(b, 'breakFrom')) {
+    const from = maybe(b.breakFrom, v => time(v, 'breakFrom')), until = from && time(b.breakUntil, 'breakUntil')
+    if (from && until! <= from) throw bad('breakUntil')
+    set.set('break_from', from).set('break_until', until)
+  }
   if (has(b, 'fssai')) {
     if (!kindOfShop(now.kind).food || !/^\d{14}$/.test(typed(b.fssai))) throw bad('fssai')
-    set.set('fssai', typed(b.fssai)).set('fssai_ends_on', day(b.fssaiEndsOn, 'fssaiEndsOn')).set('fssai_checked_at', null)
+    const endsOn = day(b.fssaiEndsOn, 'fssaiEndsOn')
+    if (endsOn < today()) throw new AppError('LICENCE_OVER', { field: 'fssaiEndsOn' })
+    set.set('fssai', typed(b.fssai)).set('fssai_ends_on', endsOn).set('fssai_checked_at', null)
+    await db.query(`update notices set done_at = now(), done_by = $1 where event in ('licence_ends', 'licence_over') and done_at is null`, [me.userId])
+    await refresh(db)
   }
   for (const photo of ['logo', 'cover']) if (has(b, photo)) {
     const id = maybe(b[photo], v => uuid(v, photo))
@@ -59,11 +93,20 @@ export const saveSettings = (me: Member, b: Body) => inShop(me.storeId, async db
   if (set.size) await db.query(`update stores set ${[...set.keys()].map((column, i) => `${column} = $${i + 1}`).join(', ')} where id = current_shop()`, [...set.values()])
   if (has(b, 'address')) await saveAddress(db, object(b.address, 'address'))
   if (has(b, 'upi')) await saveUpi(db, me, b.upi)
-  if (has(b, 'answers')) for (const a of objects(b.answers, 'answers', 50)) {
-    await db.query('insert into store_answers (store_id, topic, question, answer) values (current_shop(), $1, $2, $3) on conflict (store_id, topic) do update set answer = excluded.answer',
-      [topic(a.topic), text(a.question, 'question', 200), maybe(a.answer, v => text(v, 'answer', 1000))])
-  }
-})
+  if (has(b, 'answers')) for (const a of objects(b.answers, 'answers', 150)) await saveAnswer(db, a)
+}
+const MOST_OWN = 100
+/** The same question always gets the same topic, so a file that is sent twice, or a question that is typed again, adds nothing. */
+export const ownTopic = (question: string) => `own_${createHash('sha256').update(question.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 20).replace(/\d/g, d => 'ghijklmnop'[Number(d)]!)}`
+/** Topics that begin with own_ are questions the seller added. Without an answer they go away. Without a topic it is a new one. */
+export async function saveAnswer(db: Db, a: Body): Promise<void> {
+  const at = has(a, 'topic') ? topic(a.topic) : ownTopic(text(a.question, 'question', 200)), answer = maybe(a.answer, v => text(v, 'answer', 1000)), own = at.startsWith('own_')
+  if (own && !answer) { await db.query('delete from store_answers where topic = $1', [at]); return }
+  await db.query(`insert into store_answers (store_id, topic, question, answer, ways) values (current_shop(), $1, $2, $3, coalesce($4, '{}'::text[]))
+    on conflict (store_id, topic) do update set answer = excluded.answer, ways = coalesce($4, store_answers.ways)`,
+  [at, text(a.question, 'question', 200), answer, has(a, 'ways') ? list(a.ways, 'ways', 2).map(w => text(w, 'ways', 200)) : null])
+  if (own && (await one<{ n: number }>(db, `select count(*) n from store_answers where topic like 'own\\_%'`))!.n > MOST_OWN) throw new AppError('TOO_MANY_QUESTIONS')
+}
 const topic = (v: unknown) => { const t = text(v, 'topic', 40); if (!/^[a-z_]{2,40}$/.test(t)) throw bad('topic'); return t }
 
 function saveAddress(db: Db, a: Body) {

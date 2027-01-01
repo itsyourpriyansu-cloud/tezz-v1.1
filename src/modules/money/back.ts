@@ -32,6 +32,7 @@ export const refundedByHand = (me: Member, refundId: string) => inShop(me.storeI
   await db.query(`update notices set done_at = now(), done_by = $2 where event = 'give_back' and about_id = $1`, [r.payment_id, me.userId])
   await db.query(`insert into audit_log (store_id, who, action, data) values (current_shop(), $1, 'refund.by_hand', jsonb_build_object('refund', $2::text))`, [me.userId, refundId])
   await tell(db, 'buyer', 'paid_back', { about: r.payment_id, order: r.order_id })
+  await refresh(db)                                          // the line on the page of the shop is over too
   return { ok: true }
 })
 

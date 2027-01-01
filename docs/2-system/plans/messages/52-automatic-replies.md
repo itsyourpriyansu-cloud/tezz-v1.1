@@ -2,7 +2,7 @@
 
 > **Joined into [53-complete-plan.md](../../../1-for-you/4-order-of-work.md).** Change the plan there. If the two differ, 53 counts.
 
-**Written 31 December 2026. Tested and planned, not built.** No app code changed. It adds to 21 (old folder, `blueprint/21-one-inbox-and-order-engine.md`) (one inbox), 09 (old folder, `blueprint/09-whatsapp-and-alerts.md`) (WhatsApp) and 27 (old folder, `blueprint/27-connecting-accounts.md`) (connecting accounts). The decision behind it is [ADR 0008](../../decisions/0008-fixed-word-automations.md).
+**Written 31 December 2026. Since 1 January 2027 built in part:** comments, answers, story, first message and "I answer soon", all on Instagram ([0015](../../decisions/0015-instagram-first.md)). Left out: on to WhatsApp, and "where is my order". It adds to 21 (old folder, `blueprint/21-one-inbox-and-order-engine.md`) (one inbox), 09 (old folder, `blueprint/09-whatsapp-and-alerts.md`) (WhatsApp) and 27 (old folder, `blueprint/27-connecting-accounts.md`) (connecting accounts). The decision behind it is [ADR 0008](../../decisions/0008-fixed-word-automations.md).
 
 You sent a text about building something like ManyChat and Interakt, and asked: analyse it, and plan it into our own system for our sellers, with the big and the detailed design, limits and settings.
 

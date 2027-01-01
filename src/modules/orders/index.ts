@@ -9,16 +9,22 @@ import { openBill } from '../money/index.ts'
 import { openPrivate, savePhoto } from '../photos/index.ts'
 import { findShop } from '../shops/index.ts'
 import * as buyer from './buyer.ts'
-import { daysForBag, daysForPrice, setDay } from './days.ts'
+import { daysForBag, daysForPrice, setBusyDays, setDay } from './days.ts'
+import { buyerPage, saveAllFirst, saveNote } from './customer.ts'
 import * as deal from './deal.ts'
 import { mayOpenPhoto, orderPage } from './page.ts'
-import { checkout } from './place.ts'
+import { checkout, priceOfBag } from './place.ts'
 import * as quotes from './quotes.ts'
 import * as seller from './seller.ts'
 import { todayPage } from './today.ts'
 
 export { runTimers } from './clock.ts'
-export { customer } from './place.ts'
+export { LIVE } from './page.ts'
+export { setDay } from './days.ts'
+export { askDate } from './deal.ts'
+export { step } from './seller.ts'
+export { todayPage } from './today.ts'
+export { customer, readAddress } from './place.ts'
 
 const id = (c: Call) => uuid(c.params.id, 'id')
 async function bill(c: Call) {
@@ -33,6 +39,7 @@ const strangerPhoto = withPhoto(anyone('buyer', 'POST', '/api/shop/:shop/photos'
 
 export const routes: Route[] = [
   anyone('buyer', 'GET', '/api/shop/:shop/days', c => daysForBag(c.params.shop, c.query)),
+  anyone('buyer', 'POST', '/api/shop/:shop/price', priceOfBag),
   anyone('buyer', 'POST', '/api/shop/:shop/orders', checkout),
   anyone('buyer', 'POST', '/api/shop/:shop/prices', quotes.ask),
   strangerPhoto,
@@ -66,15 +73,20 @@ export const routes: Route[] = [
   member('move_orders', 'POST', '/orders/:id/hand-over', c => seller.handOver(c.me, id(c), c.body)),
   member('move_orders', 'POST', '/orders/:id/change', c => deal.answerChange(c.me, id(c), c.body)),
   member('ask_date', 'POST', '/orders/:id/date', c => deal.askDate(c.me, id(c), c.body)),
+  member('ask_date', 'DELETE', '/orders/:id/date', c => deal.dropDate(c.me, id(c))),
   member('handle_money', 'POST', '/orders/:id/cash', c => seller.cash(c.me, id(c), c.body)),
   member('change_deal', 'POST', '/orders/:id/price', c => deal.askPrice(c.me, id(c), c.body)),
   member('change_deal', 'POST', '/orders/:id/cancel', c => deal.cancel(c.me, id(c), c.body)),
-  member('change_deal', 'POST', '/orders/:id/not-collected', c => deal.notCollected(c.me, id(c))),
+  member('change_deal', 'POST', '/orders/:id/not-collected', c => deal.notCollected(c.me, id(c), c.body)),
   member('handle_money', 'POST', '/payments/:id/back', c => deal.partBack(c.me, id(c), c.body)),
   member('reply', 'POST', '/orders/:id/review', c => seller.replyReview(c.me, id(c), c.body)),
   member('see_shop', 'GET', '/prices', c => quotes.quotes(c.me)),
   member('see_shop', 'GET', '/prices/:id', c => quotes.quote(c.me, id(c))),
   member('change_deal', 'POST', '/prices/:id', c => quotes.sendPrice(c.me, id(c), c.body)),
   member('change_deal', 'DELETE', '/prices/:id', c => quotes.noPrice(c.me, id(c))),
+  member('see_shop', 'GET', '/buyers/:id', c => buyerPage(c.me, id(c))),
+  member('reply', 'PUT', '/buyers/:id/note', c => saveNote(c.me, id(c), c.body)),
+  member('change_deal', 'PUT', '/buyers/:id/all-first', c => saveAllFirst(c.me, id(c), c.body)),
+  member('edit_shop', 'PUT', '/busy-days', c => setBusyDays(c.me, c.body)),
   member('edit_shop', 'PUT', '/days/:day', c => setDay(c.me, day(c.params.day), c.body)),
 ]

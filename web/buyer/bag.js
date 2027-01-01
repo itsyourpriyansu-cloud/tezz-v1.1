@@ -1,103 +1,83 @@
-// The bag: what, when, how and who. Then the order is booked, and the next page is for paying.
+// The bag: what is in it, a code, and what it costs. The day comes on the next page.
 import { html, icon, pic } from '../shared/html.js'
 import { tell } from '../shared/app.js'
-import { get, newKey, No, post } from '../shared/net.js'
-import { choose, field, monthOf, monthSpan, note, send, top } from '../shared/pieces.js'
-import { asked, clockHour, day, dayKey, HANDOVER, rupees, today } from '../shared/words.js'
-import { photo } from './shop.js'
-import { advanceOf, emptyBag, me, readBag, saveBag, saveMe, shopOf } from './store.js'
+import { count, day, rupees } from '../shared/words.js'
+import { goesWell, nextDays, priceFor, putIn, store } from './bagged.js'
+import { NO_CODE, openCode } from './code.js'
+import { place } from './goods.js'
+import { along } from './item.js'
+import { fact, foot, line, minus, nothing, strip, titled, told, way } from './parts.js'
+import { advanceOf, at, readBag, shopOf } from './store.js'
 
-function store(c, more) {
-  const { lines, handover, day: on, hour, notes, screenKey, said } = { ...readBag(c.data.shop), ...more }
-  saveBag(c.data.shop.handle, { lines: lines.map(({ key, sizeId, title, quantity, answers }) => ({ key, sizeId, title, quantity, answers })), handover, day: on, hour, notes, screenKey, said })
+const GIFTS = { note: ['pencil-simple-line-fill', 'Gift note, in your words'], hide_price: ['eye-slash-fill', 'Leave the price out of the box'] }
+const noticeOf = (s, l) => l.size.stock === null ? Math.max(1, Math.ceil((l.item.noticeHours ?? s.noticeHours) / 24)) : 0
+/** "Name hamper takes 3 days, Photo mug 2", the slowest first. */
+function why(s, lines) {
+  const all = new Map(lines.map(l => [l.title, noticeOf(s, l)])), [[first, days], ...rest] = [...all].sort((a, b) => b[1] - a[1]), other = rest.find(([, n]) => n < days)
+  return days ? `${first} takes ${count(days, 'day')}${other ? `, ${other[0]} ${other[1] || 'is ready now'}` : ''}` : 'It stands ready in the shop'
 }
-const daysFor = async (shop, bag, shown) => {
-  const { from, days } = monthSpan(shown)
-  return new Map((await get(`/api/shop/${shop.handle}/days?from=${from}&days=${days}&bag=${bag.lines.map(l => `${l.sizeId}:${l.quantity}`).join(',')}`)).map(d => [d.day, d]))
+const row = (s, l) => html`<li class="bag-line" data-key="${l.key}">${place(l.item.photos[0], l.title)}<div class="stack close"><div class="row ends top-row"><b>${l.title}</b><b class="number">${rupees(l.each * l.quantity)}</b></div>
+  <p class="small soft">${[l.size.label !== 'Standard' && l.size.label, ...Object.entries(l.answers).map(([k, v]) => k === 'words' ? `"${v}"` : v)].filter(Boolean).join(', ')}</p>
+  <div class="row ends"><span class="stepper"><button type="button" data-do="less" data-key="${l.key}" aria-label="One less of ${l.title}" ${l.quantity === 1 ? html`disabled` : ''}>${icon('minus-bold')}</button><b class="number" aria-live="polite">${l.quantity}</b>
+    <button type="button" data-do="more" data-key="${l.key}" aria-label="One more of ${l.title}">${icon('plus-bold')}</button></span><button type="button" class="bare red" data-do="out" data-key="${l.key}" aria-label="Take ${l.title} out">${icon('trash')}</button></div></div></li>`
+/** What counts for this price: the offer by itself, or the code. */
+export const offerLine = price => price?.savedPaise > 0 && minus(price.code ?? price.offer, price.savedPaise)
+export const codeCard = price => html`<section class="card row code-in">${icon('check-circle-fill')}<div class="grow"><b>${price.code}</b><small>${rupees(price.savedPaise)} off this order</small></div><button type="button" class="bare" data-do="noCode" aria-label="Take the code out">${icon('x')}</button></section>`
+const gifts = (s, bag) => {
+  const asked = s.questions.filter(q => GIFTS[q.key])
+  return asked.length > 0 && html`<section class="card gifts"><div><h2>Make it a gift</h2><p class="small soft">Only if you like. Nothing is ticked for you</p></div><ul class="list">${asked.map(q => html`<li><label class="tick"><input type="checkbox" name="${q.key}" data-change="gift" ${bag.more?.[q.key] !== undefined ? html`checked` : ''}>
+    ${icon(GIFTS[q.key][0])}<span class="grow">${GIFTS[q.key][1]}</span><b class="small free">Free</b></label></li>`)}</ul></section>`
 }
-const line = (s, l) => html`<li class="line" data-key="${l.key}">${l.item.photos[0] ? html`<img class="photo small" src="${photo(l.item.photos[0], true)}" alt="">` : ''}
-  <div class="grow"><b>${l.title}</b>${l.size.label !== 'Standard' && html`<small>${l.size.label}</small>`}
-    ${Object.entries(l.answers).map(([k, v]) => html`<small>${asked(l.item.choices.find(x => x.key === k)?.name ?? s.questions.find(q => q.key === k)?.name ?? '')} <b>${v}</b></small>`)}
-    <div class="row ends"><span class="count"><button class="round" type="button" data-do="less" data-key="${l.key}"
-      aria-label="One less of ${l.title}">${icon(l.quantity === 1 ? 'trash' : 'minus')}</button>
-      <b class="number" aria-live="polite">${l.quantity}</b>
-        <button class="round" type="button" data-do="more" data-key="${l.key}" aria-label="One more of ${l.title}">${icon('plus')}</button></span><b class="number">${rupees(l.each * l.quantity)}</b></div></div></li>`
+/** A code that does not fit the bag any more goes out by itself, and the page says why. */
+async function askAgain(c) {
+  const { shop } = c.data
+  c.data.price = await priceFor(shop, readBag(shop))
+  if (c.data.price?.no) { c.ui.gone = { ...c.data.price.no, bagPaise: readBag(shop).paise }; store(shop, { code: undefined }) }
+}
 
 export default {
   title: 'Your bag',
   async load(c) {
     const shop = await shopOf(c.params.shop), bag = readBag(shop)
-    c.ui.month ??= bag.day && bag.day >= today() ? bag.day : today()
-    const days = bag.lines.length ? await daysFor(shop, bag, c.ui.month) : new Map()
-    return { shop, days }
+    c.data = { shop }
+    const [days] = await Promise.all([bag.lines.length ? nextDays(shop, bag.lines).catch(() => []) : [], askAgain(c)])
+    return { shop, days, price: c.data.price }
   },
-  view({ data: { shop: s, days }, ui }) {
-    const bag = readBag(s), who = me(), handover = bag.handover ?? (s.handover.length === 1 ? s.handover[0] : undefined), courier = handover === 'courier'
-    if (!bag.lines.length) return html`<div class="page">${top('Your bag', { back: `/${s.handle}`, under: s.name })}<div class="empty">${pic('bag')}<p>Your bag is empty.</p>
-      <a class="quiet" href="/${s.handle}">See what ${s.name} makes</a></div></div>`
-    const sent = courier ? Math.max(0, ...bag.lines.map(l => l.item.courierPaise ?? 0)) : 0
-    const cannot = courier && bag.lines.find(l => l.item.courierPaise === null), total = bag.paise + sent, now = Math.min(total, advanceOf(s, bag, sent))
-    const picked = days.get(bag.day), chosen = picked && !picked.free ? undefined : bag.day, hours = picked?.hours ?? []
-    return html`<form class="page has-foot" data-do="book">${top('Your bag', { back: `/${s.handle}`, under: s.name })}
-      ${bag.gone.length > 0 && note('needs', `${bag.gone.join(' and ')} is no longer for sale, so we took it out.`)}
-      <ul class="card list">${bag.lines.map(l => line(s, l))}</ul>
-      <section class="card">${choose('handover', 'How do you get it?', s.handover.map(h => [h, HANDOVER[h]]), handover, { redraw: 'set' })}
-        ${cannot && note('stop', `${cannot.title} cannot be sent by courier.`)}
-        ${courier && !cannot ? html`<div class="stack">${field('shipTo.name', 'Name on the parcel', { value: who.ship?.name ?? who.name, most: 60 })}
-          ${field('shipTo.address', 'House, street and area', { value: who.ship?.address, long: true, most: 300 })}
-          ${field('shipTo.city', 'City', { value: who.ship?.city, most: 60 })}
-            ${field('shipTo.pincode', 'Pincode', { value: who.ship?.pincode, most: 6, more: html`inputmode="numeric" autocomplete="postal-code"` })}</div>` : ''}</section>
-      <section class="card"><h2 id="day">${courier ? 'When should it leave?' : 'Which day?'}</h2>
-        ${monthOf(ui.month, { chosen, info: d => { const x = days.get(d); return { off: !x?.free, label: x?.free ? 'free' : { closed: 'closed', soon: 'too soon', full: 'full' }[x?.why] } } })}
-        ${!courier && chosen && html`${choose('hour', `What time on ${day(chosen)}?`, hours.map(h => [h, clockHour(h)]), bag.hour, { redraw: 'set' })}`}</section>
-      <section class="card"><h2>Who is it for?</h2>${field('name', 'Your name', { value: who.name, most: 60, more: html`autocomplete="name"` })}
-        ${field('phone', 'Your WhatsApp number', { value: who.phone, type: 'tel', most: 16, more: html`autocomplete="tel" inputmode="tel"`, hint: 'So the shop can reach you about this order. No adverts.' })}
-        ${field('notes', 'Anything else?', { value: bag.notes, long: true, most: 1000, must: false })}</section>
-      <section class="card"><h2>What it costs</h2><dl class="sum"><div><dt>Things</dt><dd>${rupees(bag.paise)}</dd></div>${courier && html`<div><dt>Courier</dt><dd>${rupees(sent)}</dd></div>`}
-        <div class="total"><dt>Together</dt><dd>${rupees(total)}</dd></div>
-          <div class="total"><dt>To pay now</dt><dd>${rupees(now)}</dd></div>${total > now && html`<div><dt>Later</dt><dd>${rupees(total - now)}</dd></div>`}</dl>
-        <p class="small soft">${s.cancelRule}</p></section>
-      <div class="foot">${send(s.takingOrders ? `Book it, pay ${rupees(now)} next` : 'No new orders right now', { off: !s.takingOrders || !!cannot })}</div></form>`
+  view({ data: { shop: s, days, price }, ui }) {
+    const bag = readBag(s), head = html`${way(s.name, at(s))}${titled('Your bag', `All from ${s.name}, on one day`)}`
+    if (!bag.lines.length) return html`<div class="page">${head}${bag.gone.length > 0 && told('needs', 'warning-circle-fill', '', `${bag.gone.join(' and ')} is no longer for sale, so we took it out.`)}
+      ${nothing(pic('bag'), 'Nothing in your bag yet.', { button: html`<a class="quiet" href="${at(s)}">Look around ${s.name}</a>` })}</div>`
+    const total = price?.totalPaise ?? bag.paise, first = price?.advancePaise ?? Math.min(total, advanceOf(s, bag)), from = days.find(d => d.free)?.day
+    return html`<div class="page has-foot"><div class="two"><div>${head}
+        ${bag.gone.length > 0 && told('needs', 'warning-circle-fill', '', `${bag.gone.join(' and ')} is no longer for sale, so we took it out.`)}
+        ${from ? fact('tap', 'calendar-check-fill', `All ready from ${day(from, { near: false })}`, why(s, bag.lines)) : told('needs', 'calendar-x-fill', 'No free day in the next weeks', `Ask ${s.name}, it may find a way.`)}
+        <ul class="card list bag-list">${bag.lines.map(l => row(s, l))}</ul>${along(s, goesWell(s, bag.lines.map(l => l.item)))}</div>
+      <aside>${gifts(s, bag)}
+        ${ui.gone && strip('needs', `${ui.gone.code} was taken out`, NO_CODE[ui.gone.why](ui.gone, s, price))}
+        ${price?.code ? codeCard(price) : s.codes && html`<section class="card list"><button type="button" class="line" data-do="code"><span class="sign needs">${icon('tag-fill')}</span><span class="grow"><b>I have a code</b><small>${s.name} gave it to you</small></span>${icon('caret-right')}</button></section>`}
+        <section class="card"><dl class="sum small">${line(count(bag.count, 'thing'), rupees(bag.paise))}${offerLine(price)}
+          ${bag.more?.note !== undefined && line('Gift note', 'Free', 'free')}</dl><hr>
+          <dl class="sum">${line('Total', rupees(total), 'total')}${line('To pay now', rupees(first), 'total now')}
+            ${total > first && line(bag.count > 1 ? 'When they are ready' : 'When it is ready', rupees(total - first), 'small')}</dl>
+          ${s.handover.includes('courier') && html`<p class="small soft">Courier, if you want it, is chosen on the next page.</p>`}</section>
+        ${foot(s.takingOrders ? html`<a class="go" href="${at(s, '/bag/day')}"><span><b>Pick a day</b></span></a>` : html`<button type="button" class="go" disabled><span><b>No new orders right now</b></span></button>`, { paise: total, now: first })}</aside></div></div>`
   },
   do: {
-    more: c => change(c, 1), less: c => change(c, -1),
-    set: c => store(c, { [c.el.name]: c.el.value }),
-    async month(c) { c.data.days = await daysFor(c.data.shop, readBag(c.data.shop), c.set.to); c.ui.month = c.set.to },
-    day: c => store(c, { day: c.set.day, hour: c.data.days.get(c.set.day)?.hours.includes(readBag(c.data.shop).hour) ? readBag(c.data.shop).hour : undefined }),
-    async book(c) {
-      const { shop } = c.data, bag = readBag(shop), v = c.values, handover = v.handover ?? bag.handover ?? shop.handover[0], courier = handover === 'courier'
-      // The same again keeps its number. Something else is another order.
-      const said = JSON.stringify([v, bag.lines.map(l => [l.sizeId, l.quantity, l.answers]), bag.day, bag.hour])
-      const screenKey = bag.said === said && bag.screenKey || newKey()
-      saveMe({ ...me(), name: v.name, phone: v.phone, ...(courier ? { ship: { name: v['shipTo.name'], address: v['shipTo.address'], city: v['shipTo.city'], pincode: v['shipTo.pincode'] } } : {}) })
-      store(c, { notes: v.notes, screenKey, said })
-      if (!bag.day || !c.data.days.get(bag.day)?.free) { document.querySelector('#day').scrollIntoView({ block: 'center' }); throw new No('DAY', 'Please choose a day first.') }
-      if (!courier && !bag.hour) throw new No('HOUR', 'Please choose a time.', { field: 'hour' })
-      const sent = courier ? Math.max(0, ...bag.lines.map(l => l.item.courierPaise ?? 0)) : 0
-      try {
-        const { link } = await post(`/api/shop/${shop.handle}/orders`, {
-          screenKey, name: v.name, phone: v.phone, handover, day: dayKey(bag.day), ...(courier ? { shipTo: me().ship } : { hour: bag.hour }), notes: v.notes || undefined,
-          items: bag.lines.map(l => ({ sizeId: l.sizeId, quantity: l.quantity, answers: l.answers })), expectedPaise: bag.paise + sent,
-        })
-        emptyBag(shop.handle)
-        await c.go(new URL(link).pathname, { replace: true })
-      } catch (err) {
-        // The same key gives the same order. After a "no" the next try is a new one, because something will be different.
-        if (err.code !== 'OFFLINE') store(c, { screenKey: undefined })
-        if (['DAY_FULL', 'TOO_SOON', 'CLOSED_THAT_DAY', 'OUT_OF_STOCK', 'PRICE_CHANGED', 'ITEM_NOT_FOUND'].includes(err.code)) {
-          c.data.shop = await shopOf(shop.handle, true)
-          c.data.days = await daysFor(c.data.shop, readBag(c.data.shop), c.ui.month)
-          c.draw()
-        }
-        throw err
-      }
-    },
+    more: c => change(c, 1), less: c => change(c, -1), out: c => change(c, -Infinity),
+    gift(c) { const { shop } = c.data, { [c.el.name]: _, ...rest } = readBag(shop).more ?? {};
+      store(shop, { more: c.el.checked ? { ...rest, [c.el.name]: c.el.name === 'hide_price' ? 'Yes' : '' } : rest }) },
+    async along(c) { const i = c.data.shop.items.find(x => x.id === c.set.id); putIn(c.data.shop, i, i.sizes[0]); await c.reload() },
+    code: c => { c.ui.gone = undefined; openCode(c) },
+    async noCode(c) { store(c.data.shop, { code: undefined }); c.ui.gone = undefined; await askAgain(c) },
   },
 }
 async function change(c, by) {
-  const bag = readBag(c.data.shop), now = bag.lines.find(l => l.key === c.set.key)
+  const { shop } = c.data, bag = readBag(shop), now = bag.lines.find(l => l.key === c.set.key), put = lines => store(shop, { lines, screenKey: undefined })
   if (now.size.stock !== null && now.quantity + by > now.size.stock) return tell(`Only ${now.size.stock} left`)
-  store(c, { lines: bag.lines.flatMap(l => l.key !== c.set.key ? [l] : l.quantity + by ? [{ ...l, quantity: l.quantity + by }] : []), screenKey: undefined })
-  const next = readBag(c.data.shop)
-  if (next.lines.length) c.data.days = await daysFor(c.data.shop, next, c.ui.month)
+  const changed = l => l.key !== now.key ? l : { ...l, quantity: l.quantity + by }
+  put(bag.lines.map(changed).filter(l => l.quantity > 0))
+  c.ui.gone = undefined
+  if (by === -Infinity) tell(`${now.title} is out`, () => put(bag.lines))
+  const next = readBag(shop)
+  if (next.lines.length) [c.data.days] = await Promise.all([nextDays(shop, next.lines), askAgain(c)])
 }

@@ -83,7 +83,8 @@ test('a refund the bank is still working on is no failed try, and a refused one 
   await app.owner(`update jobs set done_at = now(), outcome = 'FAILED' where kind = 'refund' and done_at is null`)
   app.bank.refundsWork = true
   const who = (await sql('select id from users limit 1')).id
-  assert.equal((await app.pool.query('select refunds_again($1) n', [who])).rows[0].n, 1)
+  await app.owner(`insert into desk_people (user_id, level, app_secret) values ($1, 'act', 'none')`, [who])
+  assert.equal((await app.pool.query('select desk_refund($1, null, $2) n', [who, 'The bank works again'])).rows[0].n, 1)
   await app.work()
   assert.equal((await b.get(at)).refunds[0].status, 'sent')
   await way('upi')
@@ -195,6 +196,26 @@ test('a page that closes while we check who it is leaves no open line behind', a
   await new Promise(r => setTimeout(r, 300))
   const status = await new Promise<number>((done, fail) => { const req = request({ host: '127.0.0.1', port: app.port, path, headers: { host: 'buyer.localhost' } }, res => { done(res.statusCode!); req.destroy() }); req.on('error', fail); req.end() })
   assert.equal(status, 200)                                  // 60 lost ones would be over the limit of 50
+})
+
+test('money that was sent by hand, and a payment that is not there: the open page of the shop hears that the notice is over', async () => {
+  const b = app.visitor('buyer'), gone = await order(b, shop, { phone: phone(), day: soon(43) }), none = await order(b, shop, { phone: phone(), day: soon(43) })
+  await paid(b, shop, gone)
+  await b.post(`${gone}/cancel`, { reason: 'The party moved' })
+  const bill = await b.post(`${none}/bill`)
+  await b.post(`${none}/paid`, { ref: ref() })
+  let heard = 0
+  const line = request({ host: '127.0.0.1', port: app.port, path: '/api/live?shop=crumbstudio', headers: { host: 'seller.localhost', cookie: shop.seller.cookie } }, res => res.on('data', d => { heard += String(d).split('data: news').length - 1 }))
+  line.on('error', () => {}).end()
+  await new Promise(r => setTimeout(r, 500))
+  const back = (await sql('select r.id from refunds r join payments p on p.id = r.payment_id where p.order_id = $1', [await idOf(app, gone)])).id
+  for (const [path, body] of [[`refunds/${back}/sent`, {}], [`payments/${bill.id}/answer`, { there: false }]] as const) {
+    heard = 0
+    await shop.seller.post(`${shop.at}/${path}`, body)
+    await new Promise(r => setTimeout(r, 300))
+    assert.ok(heard > 0)
+  }
+  line.destroy()
 })
 
 // ── from the second review ──

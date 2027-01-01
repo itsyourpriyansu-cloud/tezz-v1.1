@@ -86,6 +86,8 @@ If you say no at 8, I repair that step before the next one starts.
 | Alerts | A danger alert skips every limit (S1) |
 | Done when | The 21 danger sentences ring the alarm, also with the small models off, and at most 1 of the 6 harmless ones does. Somebody who knows the subject must still read the words |
 
+**Built on 1 January 2027** ([0014](../../decisions/0014-replies-when-the-talk-is-opened.md)). All 21 danger sentences ring with the small models off. Of the 6 harmless ones none rings. The 21 and 6 were in front of me while I widened the words, so they prove less than fresh sentences would. With the small models on, one of 20 everyday sentences rings falsely: "Is the knife in the box? I want to cut it at the table".
+
 ### Step 2. No surprise bill
 
 | | |
@@ -155,6 +157,8 @@ First the server, then the base of the new look, then the first screens.
 | Done when | A cake with a choice cannot be ordered without "egg" or "no egg", and only bakery and gift shop can sign up |
 | Waits for | The food mark for a cake that comes both ways. Ask the FSSAI consultant before this step |
 
+**A seller's own domain was built on 1 January 2027** and tried on this PC only. **Excel too** ([0016](../../decisions/0016-many-at-once.md)), with a file that Microsoft Excel filled and saved.
+
 ### Step 9. Days and hours
 
 | | |
@@ -184,6 +188,8 @@ First the server, then the base of the new look, then the first screens.
 | Buyer screens | 57 |
 | Seller screens | S29, S30, S37, S62, S72, S73, S74, S75, S76, S77, S78, S79, S80, S81, S87, S88 |
 | Done when | Words that nobody approved cannot go out, not even by a mistake in our code, because the database refuses them |
+
+**Built on 1 January 2027, in part** ([0015](../../decisions/0015-instagram-first.md)): offers, automatic replies for comments and answers on Instagram, three short texts, the flow map, a flow from one sentence. The names of the tables differ, see [the database](../../database.md). Every line that goes out must carry either a person or the number of an approved text, or the database refuses it. The page with all ready replies came after it ([0016](../../decisions/0016-many-at-once.md)). **Open:** the helper with several jobs, voice, and Facebook and WhatsApp.
 
 ### After that: step 13
 

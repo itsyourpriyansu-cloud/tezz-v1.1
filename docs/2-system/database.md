@@ -1,6 +1,6 @@
 # All database changes in one place
 
-> **The real tables stand in [`db/changes/`](../../db/changes/0001-people-and-shops.sql)**, written new on 1 January 2027: people and shops, items and photos, orders, money, talks and news, walls. Below is the list from the plans. Use it for the parts that are still to come: automatic replies, bookings, offers, own domains, old talks. Names can differ: `outbox` became `jobs` and `alerts`, `reservations` became `day_holds`, `revisions` became `order_changes`.
+> **The real tables stand in [`db/changes/`](../../db/changes/0001-people-and-shops.sql)**, written new on 1 January 2027: people and shops, items and photos, orders, money, talks and news, walls, own domains, offers, Instagram with its flows. Below is the list from the plans. Use it for the parts that are still to come: bookings, old talks, training. Names can differ: `outbox` became `jobs` and `alerts`, `reservations` became `day_holds`, `revisions` became `order_changes`, `automations` became `flows`, `automation_runs` became `flow_runs`.
 
 I loaded the ten drafted tables, and the drafted columns of chapters 49 to 52, **together** on our real database design. They fit. No code uses them yet. The columns that chapters describe only in words were not loaded.
 
@@ -39,7 +39,35 @@ I loaded the ten drafted tables, and the drafted columns of chapters 49 to 52, *
 
 **Proposed for the notices on top:** table `notices` ([design 15](../4-design/15-notices-on-top.md#7-for-the-build)). The table was not loaded yet. Quiet hours: three columns on `store_members` and the function `is_quiet`, loaded and tried on 1 January 2027.
 
-**Added by plan 55:** new tables `offers` and `offer_uses` in place of the unused `coupons`. Not loaded and not tried yet.
+**Built on 1 January 2027, four files:**
+
+| File | Tables | What the database itself watches |
+|---|---|---|
+| [`0007`](../../db/changes/0007-own-domains.sql) | `store_domains` | One domain, one shop |
+| [`0008`](../../db/changes/0008-offers.sql) | `offers`. An order keeps its offer and its saving. There is no `offer_uses`: uses are counted from the orders | How often an offer was used, under a lock |
+| [`0009`](../../db/changes/0009-instagram-and-flows.sql) | `channel_accounts`, `posts`, `comments`, `flows`, `flow_versions`, `flow_posts`, `flow_runs`, `auto_replies`, `outbox`, `lanes`, `meta_news` | One post, one flow. An approved version never changes. Two workers never take the same message. Every line that goes out was written either by a person or by an approved text |
+| [`0010`](../../db/changes/0010-replies-and-excel.sql) | `excel_undo`, one row for each shop. `messages.prepared`: the AI had written it. `store_answers.ways`: other ways to ask the same | Each shop sees only its own row |
+
+**The buyer's own pages**, built on 1 January 2027: [`0013`](../../db/changes/0013-buyer-pages.sql) with the table `saved_items` and the column `users.ship_to`. Two functions delete a person: `forget_in_shop` for one shop, in one step, and `forget_person` for the sign-in, which waits while a shop still knows the number. They lock in the same order as money that arrives: orders, prices, buyer, talks. What goes and what stays: [0017](decisions/0017-delete-my-data.md). **A new table with words about a buyer has to be added there.** `test/buyer.test.ts` looks through every table after a delete.
+
+**The last parts of the same day:**
+
+| File | Tables | What the database itself watches |
+|---|---|---|
+| [`0011`](../../db/changes/0011-helper.sql) | `helper_talk`, `helper_jobs`. `stores.helper_pet`, `helper_name`, `helper_moves` | A job is done once. Both are deleted after 90 days |
+| [`0012`](../../db/changes/0012-facebook-and-whatsapp.sql) | `customers.facebook_id`, `whatsapp_id`. `chats.there` | One person, one line. `forget_talks` deletes everything one buyer wrote |
+| [`0014`](../../db/changes/0014-seller-pages.sql) | `task_skips`. Tasks that repeat and remind | No new orders after the food licence ended |
+| [`0015`](../../db/changes/0015-desk.sql) | `taken_off`, `wrong_replies`. `stores.stopped_why`, `audit_log.by_desk` | Our own functions check the level and write down the reason |
+| [`0017`](../../db/changes/0017-not-free.sql) | `tasks.hides`: "I am not free" | Buyers cannot choose those hours |
+| [`0018`](../../db/changes/0018-robot-again.sql) | `chats.robot_from` | After "Turn on" automatic replies speak again in this one talk |
+
+From `0015` on nobody may call a new function by itself. **A later file must grant each one to `app_user` by name.**
+
+**Speaking to the helper** has no table. The sound is never saved. The words stand in `helper_talk` like typed ones, for 90 days.
+
+**Sign-in links for testers**, built on 1 January 2027: [`0016`](../../db/changes/0016-first-link.sql) with the table `first_links`. One line for each person and side, and only the fingerprint of the link. The app can use a link up and cannot make one. When the number of a person changes or goes, the link goes too.
+
+**Added for prepared replies**, built on 1 January 2027: `stores.ready_replies`, the table `switches` with one row that stops them in all shops, and the job `read`, with which the worker listens for danger. Replies themselves are never saved ([0014](decisions/0014-replies-when-the-talk-is-opened.md)).
 
 ## Cancelling, as the seller chose
 

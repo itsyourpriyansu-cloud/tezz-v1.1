@@ -33,10 +33,10 @@ create table refunds (
 );
 create index refunds_store_idx on refunds (store_id) where status in ('queued', 'by_hand', 'failed');
 
-create table jobs (                                           -- work for later: money back, and messages to phones
+create table jobs (                                           -- work for later: money back, messages to phones, the AI reading what a buyer wrote, and replies by themselves
   id uuid primary key default gen_random_uuid(),
   store_id uuid not null references stores(id),
-  kind text not null check (kind in ('refund', 'alert')),
+  kind text not null check (kind in ('refund', 'alert', 'read', 'auto')),
   about jsonb not null, once text not null unique,
   run_at timestamptz not null default now(), tries int not null default 0,
   done_at timestamptz, outcome text, created_at timestamptz not null default now()

@@ -29,6 +29,7 @@ sequenceDiagram
 | If | Then |
 |---|---|
 | The number is not from India | No code is sent. This protects us from a big bill |
+| No code can be sent yet, because Meta has not approved us | The founder makes a sign-in link on the server. It works once, for 24 hours, after a tap on "Sign in" |
 | Something is missing | Today shows the next missing thing, one at a time |
 | Not yet | The seller reads the reason and can ask again |
 
@@ -87,7 +88,7 @@ sequenceDiagram
 
 | Starts | Ends | Screens | Details | Built in step |
 |---|---|---|---|---|
-| Seller downloads their own file | All rows are saved, or none | S28 | [45](../2-system/plans/platform/45-low-level-designs.md) | built before |
+| Seller downloads their own file | All rows are saved, or none | S28 | [0016](../2-system/decisions/0016-many-at-once.md) | 8, built |
 
 ```mermaid
 sequenceDiagram

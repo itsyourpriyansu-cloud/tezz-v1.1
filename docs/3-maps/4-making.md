@@ -165,3 +165,31 @@ sequenceDiagram
 |---|---|
 | The area is not on the list | It becomes a question to the shop, not an error |
 | A cake by courier | Not offered. Only dry things that keep 5 days or more |
+
+## 4.7 A driver collects it
+
+| Starts | Ends | Screens | Details | Built in step |
+|---|---|---|---|---|
+| The buyer taps "Send it to my driver" | The order is handed over | 58 | [who sees what](../2-system/architecture.md) | built |
+
+```mermaid
+sequenceDiagram
+  participant B as Buyer
+  participant A as App
+  participant R as Driver
+  participant S as Seller
+  B->>A: A page for my driver, please
+  A->>B: One link, only for this order
+  B->>R: Sends it on
+  R->>A: Opens it
+  A->>R: Shop, order number, day, hour, address, map
+  S->>A: Ready
+  A->>R: The page changes by itself and shows the code
+  R->>S: Says the code at the door
+```
+
+| If | Then |
+|---|---|
+| Something is still to pay | No code. The driver asks the person who sent the page |
+| The order is over or cancelled | The page says so. Address and code are gone |
+| The link is sent to others | It never shows the buyer, the items or the price. But whoever has it can collect the order |

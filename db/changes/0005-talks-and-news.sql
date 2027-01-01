@@ -52,23 +52,25 @@ create table messages (
   store_id uuid not null, chat_id uuid not null, seq int not null,
   who text not null check (who in ('buyer', 'shop')), person uuid references users(id),
   body text check (length(body) between 1 and 2000), photo uuid,
+  auto text check (auto in ('flow', 'answer', 'reminder', 'story', 'welcome', 'away', 'app')),   -- went out by itself, with words the owner approved. app: a greeting of Meta's app or another program
   screen_key uuid not null, at timestamptz not null default now(),
   foreign key (store_id, chat_id) references chats (store_id, id),
   foreign key (store_id, photo) references media (store_id, id),
   unique (chat_id, seq), unique (chat_id, screen_key), check (body is not null or photo is not null)
 );
 
--- Adds one message. A second tap with the same key adds nothing.
-create function post_message(p_chat uuid, p_who text, p_person uuid, p_key uuid, p_body text, p_photo uuid) returns messages language plpgsql as $$
+-- Adds one message. A second tap with the same key adds nothing. What goes out by itself never counts as "a person has answered".
+create function post_message(p_chat uuid, p_who text, p_person uuid, p_key uuid, p_body text, p_photo uuid, p_auto text default null) returns messages language plpgsql as $$
 declare c record; m messages;
 begin
   select * into c from chats where id = p_chat for update;
+  if not found then raise exception 'NOT_FOUND'; end if;              -- deleted a moment ago
   select * into m from messages where chat_id = p_chat and screen_key = p_key;
   if found then return m; end if;
-  insert into messages (store_id, chat_id, seq, who, person, body, photo, screen_key) values (c.store_id, c.id, c.last_seq + 1, p_who, p_person, p_body, p_photo, p_key) returning * into m;
+  insert into messages (store_id, chat_id, seq, who, person, body, photo, screen_key, auto) values (c.store_id, c.id, c.last_seq + 1, p_who, p_person, p_body, p_photo, p_key, p_auto) returning * into m;
   update chats set last_seq = m.seq, last_at = m.at,
-    waiting_since = case when p_who = 'buyer' then coalesce(waiting_since, m.at) end,
-    buyer_seen = case when p_who = 'buyer' then m.seq else buyer_seen end, shop_seen = case when p_who = 'shop' then m.seq else shop_seen end where id = c.id;
+    waiting_since = case when p_who = 'buyer' then coalesce(waiting_since, m.at) when p_auto is not null then waiting_since end,
+    buyer_seen = case when p_who = 'buyer' then m.seq else buyer_seen end, shop_seen = case when p_who = 'shop' and (p_auto is null or shop_seen = m.seq - 1) then m.seq else shop_seen end where id = c.id;
   return m;
 end $$;
 

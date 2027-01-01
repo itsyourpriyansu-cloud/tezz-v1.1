@@ -1,12 +1,12 @@
 // The small machine behind every page: which page belongs to this address, drawing it, and what happens on a tap.
-// A page is { load, view, do, title, live }. `view` only returns HTML, `do` has the taps by name, and the machine draws again after each.
-import { html, icon, show } from './html.js'
+// A page is { load, view, do, title, live, asks }. `view` only returns HTML, `do` has the taps by name, and the machine draws again after each.
+import { html, icon, pic, show } from './html.js'
 import { No } from './net.js'
 
 const $ = q => document.querySelector(q), main = $('#page')
 let app, here, sheet, round = 0, closing = false
 
-/** `routes`: [pattern, () => import(page)]. `bar`: the tabs. `signIn`: where to go when a sign-in is needed. */
+/** `routes`: [pattern, () => import(page)]. `params`: what every page gets. `bar`: the tabs. `signIn`: where to go when a sign-in is needed. */
 export function startApp(given) {
   app = given
   const net = navigator.connection
@@ -15,11 +15,14 @@ export function startApp(given) {
   addEventListener('popstate', () => {
     if (closing) { closing = false; return }                 // the step back that only closed something
     if (sheet) return closeSheet(true)
+    if (unsaved()) { history.pushState({}, '', here.path); return leave(() => { closeSheet(true); history.go(-2) }) }
     open(location.pathname + location.search, { back: true })
   })
   addEventListener('click', tapped)
   addEventListener('submit', tapped)
   for (const kind of ['change', 'input']) addEventListener(kind, e => run(e.target.closest?.(`[data-${kind}]`), kind, e))
+  addEventListener('input', e => { if (here && main.contains(e.target)) here.typed = true })
+  addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault() })
   const line = () => { $('#offline').hidden = navigator.onLine; if (navigator.onLine && here?.failed) reload() }
   addEventListener('online', line)
   addEventListener('offline', line)
@@ -45,22 +48,35 @@ function find(path) {
     if (m) return { page, params: Object.fromEntries(names.map((n, i) => [n, decodeURIComponent(m[i + 1])])) }
   }
 }
+/** A page with `asks` holds words that are saved only by its button. Leaving it by another way asks first. */
+const unsaved = () => here?.page?.asks && here.typed
+const leave = then => openSheet({
+  title: 'Leave without saving?', view: () => html`<div class="stack"><p>What you typed here is not saved yet.</p>
+    <button type="button" class="go red" data-do="leave"><span><b>Leave it</b></span></button><button type="button" class="quiet" data-do="close">Stay here</button></div>`,
+  do: { leave: () => { here.typed = false; then() } },
+})
 export function go(path, { replace = false } = {}) {
+  if (!replace && unsaved()) return leave(() => go(path))
   if (sheet) { closeSheet(true); replace = true }
   else if (here) history.replaceState({ y: scrollY }, '')
   history[replace ? 'replaceState' : 'pushState']({}, '', path)
   return open(path)
 }
 
+/** To another address of ours. Nothing typed here is asked about, because it was just sent. */
+export function leaveTo(address) { if (here) here.typed = false; location.assign(address); return new Promise(() => {}) }
+
 async function open(path, { back = false } = {}) {
   const mine = ++round, url = new URL(path, location.origin)
   let found
   try { found = find(url.pathname) } catch { /* half an address, such as /%E0 */ }
-  const slow = setTimeout(() => mine === round && show(main, html`<div class="wait" role="status"><i class="spin"></i><span class="unseen">Opening</span></div>`), 250)
-  const next = { path, params: found?.params ?? {}, query: url.searchParams, ui: {}, at: Date.now() }
+  let late = false
+  const waiting = () => mine === round && show(main, next.page?.wait?.(next) ?? html`<div class="wait" role="status"><i class="spin"></i><span class="unseen">Opening</span></div>`)
+  const slow = setTimeout(() => { late = true; waiting() }, 300), next = { path, params: { ...app.params, ...found?.params }, query: url.searchParams, ui: {}, at: Date.now() }
   try {
     if (!found) throw new No('NOT_FOUND', 'This page is not here.')
     next.page = await pageAt(found, path)
+    if (late && next.page.wait) waiting()
     if (typeof next.page.ui === 'function') next.ui = next.page.ui(next)
     next.data = await next.page.load?.(next)
   } catch (err) { next.failed = no(err) }
@@ -97,20 +113,22 @@ export async function reload() {
     if (!newest()) return
     // What stands there stays, with everything that is typed. Only an answer about the thing itself takes its place.
     if (now.data !== undefined && ![401, 403, 404, 410].includes(e.more.status)) now.soon = setTimeout(() => now === here && reload(), 10_000)
-    else if (e.code === 'LOGIN_NEEDED' && app.signIn) go(`${app.signIn}?then=${encodeURIComponent(now.path)}`, { replace: true })
+    else if (e.code === 'LOGIN_NEEDED' && app.signIn) unsaved() || go(`${app.signIn}?then=${encodeURIComponent(now.path)}`, { replace: true })
     else { now.failed = e; draw() }
   }
 }
 /** Something changed. In a tab nobody looks at it waits, so no message counts as read that nobody has read. */
 export const news = () => { if (!document.hidden) reload(); else if (here) here.late = true }
 export function draw() {
-  const view = here.failed ? wrong(here.failed) : here.page.view(here)
+  const view = here.failed ? wrong(here.failed) : here.page.view(here), held = main.contains(document.activeElement)
   show(main, view)
-  show($('#bar'), here.failed ? '' : app.bar?.(here) ?? '')
+  // The button that was tapped is gone: a keyboard goes on from the top of this page, not of the browser.
+  if (held && !main.contains(document.activeElement)) { const head = main.querySelector('h1'); if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }) } }
+  show($('#bar'), app.bar?.(here) ?? '')
   document.title = here.failed ? app.name : [typeof here.page.title === 'function' ? here.page.title(here) : here.page.title, app.name].filter(Boolean).join(' · ')
-  if (sheet) show(sheet.el.querySelector('.in'), sheet.view(context()))
+  if (sheet) { show(sheet.el.querySelector('.in'), sheet.view(context())); sheet.el.querySelector('header h2').textContent = titleOf(sheet); sheet.el.setAttribute('aria-label', titleOf(sheet)) }
 }
-const wrong = e => html`<div class="page"><div class="empty"><h1>${e.code === 'NOT_FOUND' ? 'This page is not here' : e.code === 'OFFLINE' ? 'No internet' : 'That did not work'}</h1>
+const wrong = e => html`<div class="page"><div class="empty">${e.code === 'NOT_FOUND' && pic('broken-link')}<h1>${e.code === 'NOT_FOUND' ? 'This page is not here' : e.code === 'OFFLINE' ? 'No internet' : 'That did not work'}</h1>
   ${e.words !== 'This page is not here.' && html`<p class="soft">${e.words}</p>`}
   <div class="wrap">${e.code === 'NOT_FOUND' ? '' : html`<button type="button" class="quiet" data-do="again">${icon('arrow-clockwise')}Try again</button>`}
     <a class="quiet" href="${app.home?.() ?? '/'}">Go to the start</a></div></div></div>`
@@ -150,14 +168,37 @@ async function run(el, kind, event) {
     button?.querySelector?.('.spin')?.remove()
   }
 }
+/** Runs a tap that did not come from a button: something was dropped, or the page was swiped. */
+const does = (name, set) => { const b = document.createElement('button'); Object.assign(b.dataset, set); b.dataset.do = name; return run(b, 'do') }
+let held, began
+const over = e => held && e.target.closest?.('[data-drop]')
+document.addEventListener('dragstart', e => { held = e.target.closest?.('[data-work]')?.dataset.work; if (held) e.dataTransfer.effectAllowed = 'move' })
+document.addEventListener('dragover', e => { const to = over(e); for (const x of document.querySelectorAll('.drop-here')) if (x !== to) x.classList.remove('drop-here');
+  if (to) { e.preventDefault(); to.classList.add('drop-here') } })
+document.addEventListener('dragend', () => { held = undefined; for (const x of document.querySelectorAll('.drop-here')) x.classList.remove('drop-here') })
+document.addEventListener('drop', e => { const to = over(e); if (to) { e.preventDefault(); does('drop', { work: held, day: to.dataset.drop }) } })
+// A swipe to the side on a page that says so. Up and down stays scrolling.
+document.addEventListener('touchstart', e => { began = e.touches.length === 1 && !sheet && e.target.closest?.('[data-swipe]') ? [e.touches[0].clientX,
+  e.touches[0].clientY] : undefined }, { passive: true })
+document.addEventListener('touchend', e => {
+  const x = began && e.changedTouches[0].clientX - began[0], y = began && e.changedTouches[0].clientY - began[1]
+  if (began && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y) * 2) does('swipe', { n: x < 0 ? 1 : -1 })
+  began = undefined
+}, { passive: true })
 const turning = button => { const inside = button?.firstElementChild; if (inside?.nodeName === 'SPAN') inside.insertAdjacentHTML('afterbegin', '<i class="spin"></i>') }
 /** Shows the "no" at the field it is about, or in the bar below. */
 function explain(e, form) {
-  if (e.code === 'LOGIN_NEEDED' && app.signIn) return go(`${app.signIn}?then=${encodeURIComponent(location.pathname)}`)
+  if (e.code === 'LOGIN_NEEDED' && app.signIn) {
+    const to = `${app.signIn}?then=${encodeURIComponent(location.pathname)}`
+    return unsaved() ? openSheet({ title: 'Please sign in again', view: () => html`<div class="stack"><p>You were signed out. What you typed stays here. Sign in on the page that opens, come back to this one, and tap the button once more.</p>
+      <a class="go" href="${to}" target="_blank"><span><b>Sign in</b></span></a></div>` }) : go(to)
+  }
   const field = e.more.field && form?.querySelector(`[name="${CSS.escape(e.more.field)}"]`), why = field?.closest('.field, fieldset')?.querySelector('.why')
   if (!why) return tell(e.words)
   field.setAttribute('aria-invalid', 'true')
-  why.textContent = e.more.question ? `${e.more.question} ${e.words}` : e.words
+  const empty = e.code === 'BAD_INPUT' && (field.type === 'radio' ? 'Please choose one.' : !field.value?.trim() && 'Please fill this in.'), words = empty || e.words
+  why.textContent = e.more.question ? `${e.more.question} ${words}` : words
+  field.closest('details')?.setAttribute('open', '')         // it may stand behind "More about it"
   field.focus()
 }
 function valuesOf(form) {
@@ -168,12 +209,15 @@ function valuesOf(form) {
 }
 
 // ── what opens from below, and the bar with Undo ──
-/** { title, view, do, ui }. Its taps come first, then the ones of the page. */
+/** { title, view, do, ui, side }. Its taps come first, then the ones of the page. */
+const titleOf = s => typeof s.title === 'function' ? s.title(s) : s.title
+/** `title`: words, or a function when they change while it is open. */
 export function openSheet(s) {
   if (sheet) closeSheet(true)
   const el = document.createElement('dialog')
-  el.setAttribute('aria-label', s.title)
-  show(el, html`<header><h2>${s.title}</h2><button type="button" class="round" data-do="close" aria-label="Close">${icon('x')}</button></header><div class="in"></div>`)
+  el.setAttribute('aria-label', titleOf(s))
+  if (s.side) el.className = 'side'                          // on a laptop it stands at the right, and the page stays in sight
+  show(el, html`<header><h2>${titleOf(s)}</h2><button type="button" class="round" data-do="close" aria-label="Close">${icon('x')}</button></header><div class="in"></div>`)
   document.body.append(el)
   sheet = { ui: {}, ...s, el }
   history.pushState({ y: scrollY }, '')                      // so the phone's own "back" closes it

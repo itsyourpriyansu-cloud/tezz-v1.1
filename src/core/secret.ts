@@ -14,7 +14,7 @@ export const same = (a: string, b: string) => {
 /** A new secret for a link or a sign-in. Only its fingerprint is saved. */
 export const newToken = () => randomBytes(24).toString('base64url')
 
-export type LinkKind = 'order' | 'quote' | 'chat'
+export type LinkKind = 'order' | 'quote' | 'chat' | 'driver'
 /** The private link of one thing. Always the same for the same thing, so a double tap is safe and a lost link can be sent again. */
 export const privateLink = (kind: LinkKind, id: string) => sign(settings.linkKeys[0]!, kind, id).toString('base64url')
 

@@ -9,17 +9,17 @@ import { refresh, tell } from '../news/index.ts'
 import { planWork } from '../plan/index.ts'
 import { shopRules } from '../shops/index.ts'
 import { addToStory, endOrder, type Locked } from './common.ts'
-import { FARTHEST_DAYS, lockDaysOf, rebook, windowOf } from './days.ts'
+import { dayRow, FARTHEST_DAYS, lockDaysOf, rebook, windowOf } from './days.ts'
 import { LIVE } from './page.ts'
 import { actor, change } from './seller.ts'
 
 const ANSWER_HOURS = 24, REFUND_DAYS = 7
 
 /** Keeps a place on the new day while the old one stays promised. Owner and helper may ask. Two boxes are for the owner alone. */
-export const askDate = (me: Member, id: string, b: Body) => change(me, id, ['confirmed', 'in_progress'], async (db, o) => {
+export const askDate = (me: Member, id: string, b: Body) => change(me, id, LIVE, async (db, o) => {
   const canCancel = yes(b.canCancel ?? false, 'canCancel'), agreed = yes(b.agreed ?? false, 'agreed')
   if ((canCancel || agreed) && !may(me.role, 'change_deal')) throw new AppError('OWNER_ONLY')
-  const w = windowOf(await shopRules(db), day(b.day), o.handover === 'courier' ? null : time(b.hour, 'hour')), oldDay = dayOf(o.due_at), newDay = dayOf(w.dueAt)
+  const w = windowOf(await shopRules(db), day(b.day), o.handover === 'courier' ? null : time(b.hour, 'hour'), await dayRow(db, day(b.day))), oldDay = dayOf(o.due_at), newDay = dayOf(w.dueAt)
   if (w.dueAt.getTime() === o.due_at.getTime()) throw new AppError('SAME_DATE')
   if (w.dueTo.getTime() < Date.now()) throw new AppError('TOO_SOON')
   if (newDay > addDays(today(), FARTHEST_DAYS)) throw new AppError('TOO_FAR')
@@ -34,16 +34,21 @@ export const askDate = (me: Member, id: string, b: Body) => change(me, id, ['con
     const about = await one<{ id: string }>(db, 'select md5($1 || $2)::uuid id', [id, w.dueAt.toISOString()])
     return tell(db, 'buyer', 'date_moved', { about: about!.id, order: id })
   }
-  if (newDay !== oldDay) await db.query(`select hold_day($1, $2, coalesce((select points from day_holds where order_id = $1 order by day limit 1), 0))`, [id, newDay])
+  if (newDay !== oldDay) await db.query(`select hold_day($1, $2, case when $3 then 0 else coalesce((select points from day_holds where order_id = $1 order by day limit 1), 0) end)`, [id, newDay, o.state === 'ready'])
   const q = await one<{ id: string }>(db, `insert into date_questions (store_id, order_id, new_due_at, new_due_to, reason, asked_by, can_cancel, ends_at) values (current_shop(), $1, $2, $3, $4, $5, $6, least(now() + make_interval(hours => $7), $8)) returning id`,
     [id, w.dueAt, w.dueTo, reason, me.userId, canCancel, ANSWER_HOURS, new Date(Math.min(w.dueTo.getTime(), Math.max(o.due_at.getTime(), Date.now() + HOUR)))])
   await addToStory(db, id, actor(me), 'date_asked', { from: o.due_at, to: w.dueAt, reason })
   return tell(db, 'buyer', 'date_asked', { about: q!.id, order: id })
 })
+/** The shop does not want another date any more. The promised one stays, and the kept place goes back. */
+export const dropDate = (me: Member, id: string) => change(me, id, LIVE, async (db, o) => {
+  if (await closeDateQuestion(db, o)) await addToStory(db, id, actor(me), 'date_back', {})
+})
 /** A new question replaces the old one, and its place goes back. */
-async function closeDateQuestion(db: Db, o: Locked) {
+async function closeDateQuestion(db: Db, o: Locked): Promise<boolean> {
   const q = await one<{ new_due_at: Date }>(db, `update date_questions set status = 'replaced' where order_id = $1 and status = 'asked' returning new_due_at`, [o.id])
   if (q && dayOf(q.new_due_at) !== dayOf(o.due_at)) await db.query('select free_day($1, $2)', [o.id, dayOf(q.new_due_at)])
+  return !!q
 }
 /** The promised day changed, so the steps that are not done look for new days. */
 export async function replan(db: Db, id: string) {
@@ -68,7 +73,7 @@ export const answerChange = (me: Member, id: string, b: Body) => change(me, id, 
   const good = yes(b.yes, 'yes'), q = await one(db, `update order_changes set status = $3, answered_at = now() where id = $1 and order_id = $2 and status = 'asked' returning id, field, becomes, new_due_at`, [uuid(b.question, 'question'), id, good ? 'yes' : 'no'])
   if (!q) throw new AppError('QUESTION_CLOSED')
   if (good && q.new_due_at) {
-    const w = windowOf(await shopRules(db), dayOf(q.new_due_at), clockOf(q.new_due_at))
+    const w = windowOf(await shopRules(db), dayOf(q.new_due_at), clockOf(q.new_due_at), await dayRow(db, dayOf(q.new_due_at)))
     await rebook(db, id, w.dueAt, w.dueTo, dayOf(o.due_at), dayOf(w.dueAt))
     await replan(db, id)
   }
@@ -81,12 +86,19 @@ export const cancel = (me: Member, id: string, b: Body) => change(me, id, ['pend
   await tell(db, 'buyer', 'cancelled', { about: id, order: id })
 })
 
-/** Nobody came. After closing time of the promised day the owner may end it, and keeps what was paid first. The rest goes back, in cash too. */
-export const notCollected = (me: Member, id: string) => change(me, id, ['ready'], async (db, o) => {
+/** Nobody came. After closing time of the promised day the owner may end it, and keeps what was paid first, or gives a part of that back. The rest goes back, in cash too. */
+export const notCollected = (me: Member, id: string, b: Body = {}) => change(me, id, ['ready'], async (db, o) => {
   const from = new Date(o.due_to.getTime() + 24 * HOUR)
   if (from.getTime() > Date.now()) throw new AppError('TOO_EARLY', { from })
   if (o.handover === 'courier') throw new AppError('BAD_ORDER_STEP')
-  await endOrder(db, o, actor(me), 'not collected', 'not_collected')
+  const part = maybe(b.backPaise, v => paise(v, 'backPaise')), reason = maybe(b.reason, v => text(v, 'reason', 300))
+  await endOrder(db, o, actor(me), reason ?? 'not collected', 'not_collected')
+  if (part) {
+    const p = await one<{ id: string; paise: number; way: string }>(db, `select id, paise, way from payments where order_id = $1 and status = 'paid' and purpose = 'advance' order by paid_at limit 1`, [id])
+    if (!p || part > p.paise) throw new AppError('MORE_THAN_PAID', { paidPaise: p?.paise ?? 0 })
+    await db.query(`select give_back($1, $2, 'not_collected')`, [p.id, part])
+    if (p.way === 'upi') await tell(db, 'owner', 'give_back', { about: p.id, order: id })
+  }
   await tell(db, 'buyer', 'cancelled', { about: id, order: id })
 })
 

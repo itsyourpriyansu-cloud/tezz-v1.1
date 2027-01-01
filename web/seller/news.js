@@ -2,13 +2,13 @@
 import { draw, go, listen, news as changed, say, tell } from '../shared/app.js'
 import { html, icon, show } from '../shared/html.js'
 import { get, post } from '../shared/net.js'
-import { ago } from '../shared/words.js'
+import { addDays, ago, dayKey } from '../shared/words.js'
 
 const KIND = { needs_you: 'needs', money: 'money', buyer: 'buyer', good: 'info', trouble: 'trouble', danger: 'danger' }
 const $ = q => document.querySelector(q)
 let shop, stop, list = [], shown = new Set(), now, timer, typed = 0
 
-export const at = n => `/${shop}${n.chat ? `/inbox/${n.chat}` : n.quote && !n.order ? `/prices/${n.quote}` : n.order ? `/orders/${n.order}` : ''}`
+export const at = n => `/${shop}${n.event === 'task_due' ? `/days?day=${n.day}` : n.event === 'kitchen' ? `/kitchen?day=${addDays(dayKey(n.at), 1)}` : n.event.startsWith('licence') ? '/settings/licence' : n.event.startsWith('domain') ? '/domain' : n.event.startsWith('item_') ? '/items' : n.event === 'shop_allowed' ? '/settings/orders' : n.event.endsWith('_ended') ? '/channels' : n.event.startsWith('flow') ? `/flows/${n.about}` : n.comment ? '/comments' : n.chat ? `/inbox/${n.chat}` : n.quote && !n.order ? `/prices/${n.quote}` : n.order ? `/orders/${n.order}` : ''}`
 export const noticesNow = () => list
 /** How many things wait behind each tab. */
 export const unread = () => ({
@@ -37,15 +37,30 @@ export async function look(first = false) {
   for (const n of list) shown.add(n.id)
   draw()
   if (now && !list.some(n => n.id === now.id)) away()
-  const next = news.find(n => n.tone === 'danger') ?? (first ? undefined : news[0])
+  const next = news.find(n => n.tone === 'danger') ?? (first ? undefined : news.find(n => !n.muted))
+  if (!first && news.some(n => n.sound && !n.muted)) ring()
   if (next && (now?.tone !== 'danger')) card(next)
+}
+
+/** Two short notes, made by the browser. It only sounds after somebody has touched the page, because browsers ask for that. */
+let box
+addEventListener('pointerdown', () => { box ??= new AudioContext() }, { once: true })
+export function ring() {
+  if (!box) return
+  box.resume()
+  for (const [i, note] of [880, 1320].entries()) {
+    const o = box.createOscillator(), loud = box.createGain(), t = box.currentTime + i * 0.16
+    o.frequency.value = note
+    loud.gain.setValueAtTime(0.2, t); loud.gain.exponentialRampToValueAtTime(0.001, t + 0.35)
+    o.connect(loud).connect(box.destination); o.start(t); o.stop(t + 0.4)
+  }
 }
 
 /** One card at a time. The others wait behind the bell. It comes after the person has stopped typing, except for danger. */
 function card(n) {
   clearTimeout(timer)
   if (n.tone !== 'danger' && (Date.now() - typed < 4000 || $('dialog'))) { timer = setTimeout(() => list.some(x => x.id === n.id) && card(n), 4000); return }
-  if (location.pathname === at(n)) return                    // the person is looking at it already
+  if (location.pathname === at(n) || (n.tone === 'danger' && location.pathname === `/${shop}`)) return      // the person is looking at it already. Today has it as its first card
   now = n
   show($('#isle'), html`<article class="news ${KIND[n.tone]}" data-key="${n.id}" aria-label="${n.title}"><div><small><b>${n.label}</b> · ${ago(n.at)}</small><h3>${n.title}</h3></div>
     ${n.tone !== 'danger' && html`<button class="close" data-news="away" aria-label="Close"><span>${icon('x')}</span></button>`}
@@ -68,8 +83,9 @@ $('#isle').addEventListener('click', e => {
 export async function markDone(n) {
   const path = `/api/shops/${shop}/notices/${n.id}/done`
   await post(path)
+  if (n.task) await post(`/api/shops/${shop}/tasks/${n.task}/done`, { day: n.day })
   list = list.filter(x => x.id !== n.id)
-  tell('Marked as done', () => post(path, { done: false }))
+  tell('Marked as done', async () => { await post(path, { done: false }); if (n.task) await post(`/api/shops/${shop}/tasks/${n.task}/done`, { done: false, day: n.day }) })
   draw()
 }
 /** Up or to the side throws the card away. Danger does not move. */

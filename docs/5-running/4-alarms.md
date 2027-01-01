@@ -41,11 +41,11 @@ An alarm ends after 5 good minutes, and you get a second email. Every alarm that
 
 ## danger
 
-**A buyer wrote that somebody feels ill, and the shop has not looked for 30 minutes.** Call the shop now.
+**Somebody feels ill or may be in danger, and the shop has not answered for 10 minutes.** Call the shop now.
 
 1. Open the desk. "danger open" says how many. The shop's own phone rang already, also at night.
-2. Call the owner. Ask them to read the report and to write to the buyer at once.
-3. More than one buyer of the same shop: stop the shop on the desk until it is clear what happened.
+2. Call the owner. Ask them to read the message and to call the buyer at once. The talk has calm words ready, with the numbers 14416 and 112.
+3. More than one buyer of the same shop is ill: stop the shop on the desk until it is clear what happened.
 
 ## money
 
@@ -67,7 +67,9 @@ A payment with another amount than the order needs nothing from you: the whole a
 
 ## inbox
 
-**News from Instagram or WhatsApp is not read.** The same as `messages`. Meta's news is saved already, so nothing is lost.
+**News from Instagram is not read, or a seller's message to Instagram is not sent, for more than 10 minutes.** The desk shows "news waiting" and "talks not sent". Look at [Meta's status page](https://metastatus.com), then restart the worker. Meta's news is saved already, so nothing is lost.
+
+**Automatic replies do something wrong?** Desk, "Replies, in all shops", **Stop** at "go out by themselves". It stops all shops at once. Comments then go to the sellers.
 
 ## replies
 
@@ -101,7 +103,7 @@ A payment with another amount than the order needs nothing from you: the whole a
 
 ## ai
 
-**A small model does not answer for 10 minutes.** Replies go on with simple words only. `sudo systemctl restart thezeroapp-ai`. Killed again and again means too little memory.
+**A small model does not answer for 2 minutes.** Danger words still ring, and prices and hours are still answered. Less is understood, and more goes to the seller. `sudo systemctl restart thezeroapp-ai`. Killed again and again means too little memory.
 
 ## wrong
 

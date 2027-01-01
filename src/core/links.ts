@@ -4,7 +4,7 @@ import { AppError } from './errors.ts'
 import { type LinkKind, privateLink, sha256 } from './secret.ts'
 import { settings } from './settings.ts'
 
-const PAGE = { order: 'o', quote: 'q', chat: 'c' } as const satisfies Record<LinkKind, string>
+const PAGE = { order: 'o', quote: 'q', chat: 'c', driver: 'd' } as const satisfies Record<LinkKind, string>
 
 /** The link of one thing, as a full address. Asked for again, it is the same one. */
 export async function linkTo(db: Db, kind: LinkKind, id: string): Promise<string> {

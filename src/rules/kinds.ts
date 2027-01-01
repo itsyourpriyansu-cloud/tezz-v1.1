@@ -5,7 +5,8 @@ export type Handover = 'pickup' | 'buyer_cab' | 'courier'
 /** A detail the seller is asked for on an item. */
 export type Detail = { key: string; name: string; hint?: string }
 /** What every buyer of this kind of shop is asked. `must`: no order without an answer. */
-export type Question = { key: string; name: string; must: boolean; max: number; hint?: string; none?: string }
+/** `ask`: how the page asks for it. Without it there is a box to write in. */
+export type Question = { key: string; name: string; must: boolean; max: number; hint?: string; none?: string; picks?: string[]; ask?: 'switch' | 'hour' }
 export type Weight = { points: number; name: string }
 
 export type ShopKind = {
@@ -18,6 +19,7 @@ export type ShopKind = {
   advancePercent: number
   handover: Handover[]
   designFirst: boolean
+  wordsAtStart: boolean               // a new item asks for the words on it, until the seller says no
   opens: string
   closes: string
   makes: 'late' | 'early'             // food is made as late as possible, everything else as soon as possible
@@ -26,15 +28,16 @@ export type ShopKind = {
   weights: Weight[]
   steps: { name: string; steps: string[] }[]
   answers: { topic: string; question: string }[]
+  hard: string[]                      // ideas for the seller's own questions, in the Excel file
 }
 
-/** The same question in every kind, so an order without exact words cannot happen. */
+/** The same question in every kind, for every item that takes words, so such an order without exact words cannot happen. */
 const words = (name: string, hint: string): Question => ({ key: 'words', name, must: true, max: 120, hint, none: 'No words' })
 
 export const KINDS: Record<string, ShopKind> = {
   bakery: {
     name: 'Bakery and home food', open: true, food: true, dayIn: 'points', dayHolds: 8, noticeHours: 24, advancePercent: 50,
-    handover: ['pickup', 'buyer_cab'], designFirst: false, opens: '10:00', closes: '19:00', makes: 'late',
+    handover: ['pickup', 'buyer_cab'], designFirst: false, wordsAtStart: false, opens: '10:00', closes: '19:00', makes: 'late',
     details: [
       { key: 'serves', name: 'For how many people', hint: '8 to 10 people' },
       { key: 'keeps', name: 'Keeps for how long', hint: '2 days in the fridge' },
@@ -44,7 +47,7 @@ export const KINDS: Record<string, ShopKind> = {
     questions: [
       words('Words on the cake', 'Exactly as it should be written'),
       { key: 'allergy', name: 'Is anybody allergic to something?', must: false, max: 200, hint: 'Only the shop reads this' },
-      { key: 'party', name: 'When is the party?', must: false, max: 60, hint: 'So the shop knows how urgent it is' },
+      { key: 'party', name: 'When is the party?', must: false, max: 60, hint: 'So the shop knows how urgent it is', ask: 'hour' },
     ],
     weights: [
       { points: 1, name: 'Quick, like a half-kilo cake' },
@@ -61,10 +64,11 @@ export const KINDS: Record<string, ShopKind> = {
       { topic: 'tasting', question: 'Can I taste it first?' },
       { topic: 'nuts', question: 'Do you use nuts in the same kitchen?' },
     ],
+    hard: ['Can it travel 3 hours in a car?', 'Can you make it less sweet?', 'Is your kitchen fully vegetarian?', 'Can you copy a photo I send?', 'Can I pick it up before you open?'],
   },
   gifts: {
     name: 'Personalised gifts and hampers', open: true, food: false, dayIn: 'orders', dayHolds: 10, noticeHours: 72, advancePercent: 50,
-    handover: ['pickup', 'courier'], designFirst: true, opens: '10:00', closes: '19:00', makes: 'early',
+    handover: ['pickup', 'courier'], designFirst: true, wordsAtStart: true, opens: '10:00', closes: '19:00', makes: 'early',
     details: [
       { key: 'includes', name: 'What is included', hint: 'Mug, card and a box' },
       { key: 'material', name: 'Material', hint: 'Ceramic' },
@@ -73,9 +77,9 @@ export const KINDS: Record<string, ShopKind> = {
     ],
     questions: [
       words('Name or words on it', 'Exactly as it should be printed'),
-      { key: 'occasion', name: 'What is it for?', must: false, max: 60, hint: 'A wedding, a birthday' },
-      { key: 'note', name: 'A note to put in', must: false, max: 200 },
-      { key: 'hide_price', name: 'Hide the price in the parcel?', must: false, max: 20, hint: 'Yes or no' },
+      { key: 'occasion', name: 'What is it for?', must: false, max: 60, hint: 'A wedding, a birthday', picks: ['Birthday', 'Wedding', 'Baby'] },
+      { key: 'note', name: 'A note to put in', must: false, max: 200, hint: 'In your words' },
+      { key: 'hide_price', name: 'Hide the price in the parcel?', must: false, max: 20, ask: 'switch' },
     ],
     weights: [{ points: 1, name: 'One order' }, { points: 5, name: 'Half a day' }, { points: 10, name: 'The whole day' }],
     steps: [{ name: 'Usual', steps: ['Make it', 'Pack'] }, { name: 'With printing', steps: ['Get the parts', 'Print or engrave', 'Pack'] }],
@@ -87,6 +91,7 @@ export const KINDS: Record<string, ShopKind> = {
       { topic: 'breaks', question: 'What if it breaks on the way?' },
       { topic: 'office', question: 'Do you make 50 pieces for an office?' },
     ],
+    hard: ['Does the print fade in the wash?', 'Can you put in a card I write myself?', 'Is it safe for small children?', 'Do you send abroad?', 'Can I send you my own design?'],
   },
 }
 

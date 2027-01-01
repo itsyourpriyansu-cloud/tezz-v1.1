@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F8F7F6">
+<meta name="theme-color" content="#F6F5F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 {{head}}
 <link rel="preload" href="{{files}}/art/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{files}}/look.css">
 <link rel="stylesheet" href="{{files}}/parts.css">
+<link rel="stylesheet" href="{{files}}/seller/calendar.css">
+<link rel="stylesheet" href="{{files}}/seller/flow.css">
+<link rel="stylesheet" href="{{files}}/buyer/rows.css">
+<link rel="stylesheet" href="{{files}}/seller/more.css">
 <link rel="icon" href="{{files}}/art/icon-192.png">
 <link rel="apple-touch-icon" href="{{files}}/art/icon-apple.png">
 <link rel="manifest" href="{{files}}/seller.webmanifest">
 <script type="module" src="{{files}}/seller/main.js"></script>
 </head>
 <body>
-<div id="offline" class="offline" role="status" hidden>No internet. We try again by ourselves.</div>
-<main id="page"><div class="wait"><p>Opening</p></div></main>
+<div id="offline" class="offline" role="status" hidden><svg aria-hidden="true"><use href="{{files}}/art/icons.svg#wifi-slash"/></svg>No internet. We try again by ourselves.</div>
 <div id="bar"></div>
+<main id="page"><div class="wait"><p>Opening</p></div></main>
 <div id="isle" class="isle" role="region" aria-label="New"></div>
 <div id="say" class="unseen" role="status"></div>
 <div id="shout" class="unseen" role="alert"></div>

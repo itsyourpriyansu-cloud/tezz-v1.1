@@ -12,21 +12,21 @@ Names used here: `thezeroapp.store` is our address, `crumbstudio` a shop.
 |---:|---|---|---|---|---|
 | 1 | Phone | Name office | DNS | | Page not found. Nothing we can see |
 | 2 | Phone | Front door (Caddy) | HTTPS, 443. Port 80 only sends to 443 | Certificate proves it is us | Browser tries again |
-| 3 | Front door | Server | HTTP, 127.0.0.1:8787 | Only reachable on the same computer | Waits up to 20 seconds, for example during a restart |
-| 4 | Phone | Server, **live line** | Through 2 and 3, stays open (server-sent events, address ends with `/events`) | Cookie, or the secret link | The browser opens it again by itself, and asks for what it missed |
-| 5 | Meta | Server | `POST /api/meta`, `POST /api/whatsapp` | Signature `X-Hub-Signature-256`, made with our app secret | Meta tries again for 36 hours, WhatsApp 7 days |
+| 3 | Front door | Server | HTTP, 127.0.0.1:8787 | Only reachable on the same computer | Waits up to 20 seconds, for example during a restart. Then our page "Back in a moment", which asks again by itself |
+| 4 | Phone | Server, **live line** | Through 2 and 3, stays open (server-sent events, address `/api/live`) | Cookie, or the secret link | The browser opens it again by itself, and asks for what it missed |
+| 5 | Meta | Server | `POST /api/meta`, for Instagram, Facebook and WhatsApp | Signature `X-Hub-Signature-256`, made with our app secret | Meta tries again for 36 hours, WhatsApp 7 days |
 | 6 | Cashfree | Server | `POST`, the payment news | Signature with a time and a shared secret | The worker asks Cashfree after a minute |
-| 7 | Front door | Server | `GET /internal/domain?domain=…` | Only from the same computer | No certificate for a seller's own domain. **Not built yet** |
+| 7 | Front door | Server | `GET /internal/domain?domain=…` | Only from the same computer | No certificate for a seller's own domain |
 | 8 | Checker outside | `/health`, `/health?worker` | HTTPS, every 5 minutes | | Two failures: email |
 
 **Inside the server**
 
 | # | From | To | How | Who proves what | If it fails |
 |---:|---|---|---|---|---|
-| 9 | Server | Database | Socket, at most 10 lines | The Linux user `app_user`. No password exists | Error page, alarm "open" |
+| 9 | Server | Database | Socket, at most 10 lines | The Linux user `app_user`. No password exists | "This does not work for a moment", and the open page asks again by itself. Alarm "open" |
 | 10 | Worker | Database | The same, at most 10 lines | The same | Alarm "worker" |
 | 11 | Database | Server and worker | "Something new", over line 9 and 10 (`LISTEN`) | | The worker also looks by itself every few seconds |
-| 12 | Server, worker | Small AI models | HTTP, 127.0.0.1:8090, 8091, 8092 | Only on the same computer | Replies read words only. Alarm "ai" |
+| 12 | Server, worker | Small AI models | HTTP, 127.0.0.1:8090, 8091, and 8092 for the voice | Only on the same computer | Replies read words only. Alarm "ai" |
 | 13 | Watcher | Database, server | Socket as `watcher`, and 8787 | May read counts only | The job cries by email |
 
 **Out of the server**
@@ -34,7 +34,7 @@ Names used here: `thezeroapp.store` is our address, `crumbstudio` a shop.
 | # | From | To | How | Who proves what | If it fails |
 |---:|---|---|---|---|---|
 | 14 | Worker | Meta | HTTPS `graph.facebook.com` | The shop's own key, locked in our database | Later again. If nobody knows whether it arrived: never twice |
-| 15 | Server, worker | Cashfree | HTTPS | Our Cashfree key | Later again. 5 tries for a refund |
+| 15 | Server, worker | Cashfree | HTTPS | Our Cashfree key | Later again. 8 tries for a refund |
 | 16 | Database | Store in Mumbai | HTTPS, each 5 minutes | The server's role at AWS | Alarm "stream" |
 | 17 | Store in Mumbai | Store in Hyderabad | AWS does it | Role | Look once a month |
 | 18 | Watcher, jobs | Email | AWS SNS | The server's role | The checker outside still works |
@@ -120,7 +120,7 @@ In this order. The first one that fails is the place to look.
 | 10 | `curl.exe -sS "https://thezeroapp.store/health?worker"` | `{"ok":true}` |
 | 2 | `curl.exe -sSI https://seller.thezeroapp.store` | `200` |
 | 7 | `curl.exe -sS -o NUL -w "%{http_code}" https://thezeroapp.store/internal/domain` | `404`: closed from outside |
-| 5 | `curl.exe -sS -o NUL -w "%{http_code}" -X POST -d "{}" https://thezeroapp.store/api/whatsapp` | Not `200`: news without a signature is refused |
+| 5 | `curl.exe -sS -o NUL -w "%{http_code}" -X POST -d "{}" https://thezeroapp.store/api/meta` | Not `200`: news without a signature is refused |
 | 23 | `Test-NetConnection thezeroapp.store -Port 22` | `TcpTestSucceeded : False` |
 
 **On the server** ([how to get there](#4-getting-on-the-server))
@@ -136,8 +136,8 @@ Five times `active`.
 | 3 | `curl -sS http://127.0.0.1:8787/health` | `{"ok":true}` |
 | 9 | `sudo -u app_user psql -d thezeroapp -c "select count(*) from stores"` | `0`. **Not the real number:** the wall between shops works |
 | 9 | `sudo -u postgres psql -d thezeroapp -c "select count(*) from stores"` | The real number |
-| 10 | `sudo -u postgres psql -d thezeroapp -c "select part, now() - at as ago from beats"` | Both under 90 seconds |
-| 12 | `for p in 8090 8091; do curl -sS http://127.0.0.1:$p/health; echo; done` | `{"status":"ok"}` twice |
+| 10 | `sudo -u postgres psql -d thezeroapp -c "select part, now() - at as ago from beats"` | `worker`, under 90 seconds |
+| 12 | `for p in 8090 8091 8092; do curl -sS http://127.0.0.1:$p/health; echo; done` | `{"status":"ok"}` three times |
 | 14 | `curl -sS -o /dev/null -w "%{http_code}\n" https://graph.facebook.com` | Any number but `000` |
 | 16 | `sudo -u postgres pgbackrest --stanza=main check` | Nothing, or "completed successfully" |
 | 17 | `aws s3api get-bucket-replication --bucket thezeroapp-…` | `Enabled` twice. Run it in AWS CloudShell, the server may not ask |
@@ -159,7 +159,7 @@ AWS page, region Mumbai, **EC2, Instances**, tick `thezeroapp`, **Connect, Sessi
 | Which version runs? | `readlink /opt/thezeroapp/current` |
 | The last releases | `sudo tail -5 /var/lib/thezeroapp/numbers/releases.jsonl` |
 | Is there room? | `df -h /; free -m` |
-| What has waited longest? | `sudo -u postgres psql -d thezeroapp -c "select system_now()->'queues'"` |
+| What has waited longest? | `sudo -u postgres psql -d thezeroapp -c "select * from system_now()"` |
 | Copies | `sudo -u postgres pgbackrest --stanza=main info` |
 
 **Never on the server:** change a file under `/opt/thezeroapp`, change the database by hand, copy messages to your PC. The next release would not know about it.
@@ -171,7 +171,7 @@ AWS page, region Mumbai, **EC2, Instances**, tick `thezeroapp`, **Connect, Sessi
 | 1. Newest state | `git switch main` then `git pull` |
 | 2. Own branch for one task | `git switch -c what-it-is` |
 | 3. Parts | `npm ci` |
-| 4. Start | Comes with the app in step 0, and is written here then. It uses a database on your own PC, never the real one |
+| 4. Start | `npm run try`, and it prints the addresses. It uses a database on your own PC, never the real one |
 | 5. Work, small steps | |
 | 6. Check | `node ops/check-release.mjs project`, `npm run check`, `npm test` |
 | 7. Save | `git add` the files you mean, `git commit -m "feat(orders): …"` |

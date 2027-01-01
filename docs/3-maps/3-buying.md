@@ -93,3 +93,67 @@ sequenceDiagram
 | The offer ends while they look | The page says so and shows the new price before paying |
 | Wrong code five times | Wait ten minutes |
 | The order is cancelled | The offer is free again. Money back is what was paid |
+
+## 3.4 Save an item, and sign in
+
+| Starts | Ends | Screens | Details | Built in step |
+|---|---|---|---|---|
+| A buyer taps the heart | The item is saved, on this phone or on every phone | 46 to 51 | [database](../2-system/database.md) | built |
+
+```mermaid
+sequenceDiagram
+  participant B as Buyer
+  participant P as Their phone
+  participant A as App
+  participant D as Database
+  B->>P: Taps the heart. Nobody has to sign in
+  P->>A: Saved page: how are these items today?
+  A->>P: Price of today, or not for sale any more
+  B->>A: Signs in with a code
+  P->>A: The hearts of this phone
+  A->>D: They join the ones this person has already
+  A->>B: The same list on every phone, orders, messages, shops, address
+  B->>P: Signs out
+  P->>P: Hearts, bag, name and address are gone here
+```
+
+| If | Then |
+|---|---|
+| The line breaks right after signing in | The hearts stay on the phone and are sent again the next time |
+| Another person signs in on the same phone | They see nothing of the first one |
+| Somebody ordered without signing in, then another number signs in | Hearts and bag join. The name, number and address of the first one go |
+| The sign-in is over | The phone forgets this person as soon as a page asks who is there |
+| On a seller's own domain | The list stays on this phone. Signing in is always on our address |
+
+## 3.5 Delete my data
+
+| Starts | Ends | Screens | Details | Built in step |
+|---|---|---|---|---|
+| A buyer opens "Your data" | No shop knows them any more, and the bills are still right | 52 | [0017](../2-system/decisions/0017-delete-my-data.md) | built |
+
+```mermaid
+sequenceDiagram
+  participant B as Buyer
+  participant A as App
+  participant D as Database
+  participant W as Worker
+  B->>A: What do you keep about me?
+  A->>B: The list, and one file to download
+  B->>A: Delete my data
+  A->>D: Is an order open, or money on its way?
+  A->>B: A fresh code, only for this
+  B->>A: The code
+  A->>D: One shop after the other, each in one step
+  A->>D: Does any shop know this number again? Then once more
+  A->>D: The sign-in goes last
+  A->>B: Your data is gone
+  W->>W: Takes the photos from the disk within the hour
+```
+
+| If | Then |
+|---|---|
+| An order is open, or money still goes back | Nothing is deleted. The page names the order and the reason |
+| Money comes later for an order that was never paid | It goes back. The order does not wake up |
+| A message is written at the same moment | It is finished first, and then goes too |
+| It stops in the middle | The buyer is still signed in and taps again. What is gone stays gone |
+| They also work in a shop | That sign-in stays |

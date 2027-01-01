@@ -64,6 +64,7 @@ create table stores (
   notice_hours int not null check (notice_hours between 0 and 2160),
   advance_percent int not null check (advance_percent between 25 and 100),
   cancel_hours int not null default 0 check (cancel_hours between 0 and 720),      -- 0: free until the work starts
+  ready_replies boolean not null default true,                -- the AI prepares replies here. The owner can switch it off
   created_at timestamptz not null default now(),
   approved_at timestamptz, approved_by uuid references users(id),
   check (closes > opens)
@@ -133,8 +134,8 @@ declare made uuid;
 begin
   perform pg_advisory_xact_lock(hashtext('open_shop:' || p_user));
   if (select count(*) from store_members where user_id = p_user and role = 'owner') >= 5 then raise exception 'TOO_MANY_SHOPS'; end if;
-  insert into stores (handle, name, kind, day_holds, notice_hours, advance_percent, opens, closes)
-    values (p_handle, p_name, p_kind, p_day_holds, p_notice, p_advance, p_opens, p_closes) returning id into made;
+  insert into stores (handle, name, kind, day_holds, notice_hours, advance_percent, opens, closes, whatsapp)
+    values (p_handle, p_name, p_kind, p_day_holds, p_notice, p_advance, p_opens, p_closes, (select phone from users where id = p_user)) returning id into made;
   insert into store_members (store_id, user_id, role) values (made, p_user, 'owner');
   return made;
 exception when unique_violation then raise exception 'NAME_TAKEN';
@@ -187,6 +188,8 @@ create table problems (                                       -- for the desk. N
   source text not null, event text not null, detail jsonb not null default '{}',
   at timestamptz not null default now(), seen_at timestamptz
 );
+create table switches (name text primary key, is_on boolean not null, at timestamptz not null default now(), by uuid);      -- for all shops, from our desk
+insert into switches values ('ready_replies', true);
 create table beats (part text primary key, at timestamptz not null);       -- each program says now and then that it is alive
 create index problems_open_idx on problems (at) where seen_at is null;
 

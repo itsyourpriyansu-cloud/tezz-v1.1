@@ -26,6 +26,15 @@ jobs:
         run: |
           shellcheck -S warning -f gcc ops/*.sh ops/server/*.sh | sed -E 's/^([^:]+):([0-9]+):[0-9]+: (.*)$/::error file=\1,line=\2::\3/'
           node --test "ops/test/*.test.mjs"
+      - name: The front door's own program reads what the server's setup writes
+        shell: bash
+        run: |
+          curl -1fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+          curl -1fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | sudo tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
+          sudo apt-get update -q; sudo apt-get install -yq caddy
+          export DOMAIN=shop.test DATA=/tmp/data BASE=/tmp/base HASH="$(caddy hash-password --plaintext only-a-test)"
+          sed -n '/^cat > .etc.caddy.Caddyfile <<EOF$/,/^EOF$/p' ops/server/setup.sh | sed '1s/.*/cat <<EOF/' | bash > /tmp/Caddyfile
+          sudo caddy validate --config /tmp/Caddyfile --adapter caddyfile
 
   app:
     name: The app

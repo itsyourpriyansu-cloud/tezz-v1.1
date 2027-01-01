@@ -20,6 +20,10 @@ export function day(d, { near = true } = {}) {
   if (near && k === addDays(today(), 1)) return 'Tomorrow'
   return `${weekday(at(d))}${NB}${dayMonth(at(d)).replace(' ', NB)}`
 }
+/** The same in the middle of a sentence: "it stays today, 5 PM". */
+export const within = words => words.replace(/^To(?=day|morrow)/, 'to')
+/** "on Sat 9 Jan", "today" */
+export const onDay = d => { const words = within(day(d)); return words.startsWith('to') ? words : `on ${words}` }
 export const month = d => monthYear(at(d))
 export const hour = d => clock.format(new Date(d)).replace(':00', '').replace(/\s/g, NB)
 /** "4 to 5 PM" */
@@ -39,5 +43,7 @@ export function ago(d) {
   return minutes < 1 ? 'now' : minutes < 60 ? `${minutes} min ago` : dayKey(d) === today() ? hour(d) : day(d)
 }
 export const count = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
+/** The same from the shop's side. */
+export const COMES = { pickup: 'The buyer picks it up', buyer_cab: 'The buyer sends a driver', courier: 'By courier' }
 export const HANDOVER = { pickup: 'Pick up at the shop', buyer_cab: 'Send your own driver', courier: 'By courier' }
 export const stateColour = state => ({ pending_payment: 'needs', confirmed: 'tap', in_progress: 'tap', ready: 'buyer', handed_over: 'money', cancelled: 'stop' })[state] ?? ''

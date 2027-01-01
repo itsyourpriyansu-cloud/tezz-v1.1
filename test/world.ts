@@ -16,7 +16,7 @@ export async function openShop(app: App, phone: string, handle: string, kind: 'b
     ...(kind === 'bakery' ? { fssai: '12345678901234', fssaiEndsOn: addDays(today(), 300) } : {}),
   })
   const cake = await seller.post(`${at}/items`, kind === 'bakery'
-    ? { title: 'Chocolate cake', live: true, foodMark: 'egg', sizes: [{ label: '1 kg', pricePaise: 120_000, points: 2 }, { label: 'Ready box', pricePaise: 30_000, stock: 3 }],
+    ? { title: 'Chocolate cake', live: true, takesWords: true, foodMark: 'egg', sizes: [{ label: '1 kg', pricePaise: 120_000, points: 2 }, { label: 'Ready box', pricePaise: 30_000, stock: 3 }],
         choices: [{ name: 'With or without egg', picks: [{ name: 'With egg' }, { name: 'Without egg', extraPaise: 10_000 }] }] }
     : { title: 'Name mug', live: true, courierPaise: 8_000, sizes: [{ pricePaise: 50_000 }] })
   await seller.post(`${at}/open`)

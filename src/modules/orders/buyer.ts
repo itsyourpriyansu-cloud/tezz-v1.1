@@ -1,18 +1,19 @@
 // What a buyer does with an order after placing it. Every address starts with the private link.
+import { randomUUID } from 'node:crypto'
 import { type Db, did, inShop, many, one, pool } from '../../core/db.ts'
 import { AppError } from '../../core/errors.ts'
 import { type Body, day, maybe, oneOf, phone, text, time, uuid, whole, yes } from '../../core/input.ts'
 import { limit } from '../../core/limits.ts'
 import { linkTo, type Opened, openLink } from '../../core/links.ts'
-import { addDays, dayOf, HOUR, today } from '../../core/time.ts'
+import { addDays, clockOf, dayOf, HOUR, today } from '../../core/time.ts'
 import type { Call, Person } from '../../http/route.ts'
 import { kindOfShop } from '../../rules/kinds.ts'
-import { refresh, tell } from '../news/index.ts'
+import { refresh, tell, watchWords } from '../news/index.ts'
 import { checkCode, sendCode } from '../people/index.ts'
 import { usePhotos } from '../photos/index.ts'
 import { shopRules } from '../shops/index.ts'
 import { type Actor, addToStory, endOrder, lockOrder, newestLine } from './common.ts'
-import { FARTHEST_DAYS, rebook, windowOf } from './days.ts'
+import { dayRow, FARTHEST_DAYS, mustBeFree, rebook, windowOf } from './days.ts'
 import { replan } from './deal.ts'
 import { canCancel, CHANGED_SINCE, LIVE, pageOf, REPORT_HOURS } from './page.ts'
 
@@ -21,7 +22,12 @@ const BUYER: Actor = { who: 'buyer' }
 const act = (work: (db: Db, l: Opened, b: Body, c: Call) => Promise<unknown>) => async (c: Call) => {
   const l = await openLink('order', c.params.link)
   await limit(`order-act:${l.id}`, 60, 60)
-  await inShop(l.storeId, async db => { await work(db, l, c.body, c); await refresh(db); await refresh(db, l.id) })
+  await inShop(l.storeId, async db => {
+    await work(db, l, c.body, c)
+    await watchWords(db, Object.values(c.body), { about: randomUUID(), order: l.id })
+    await refresh(db)
+    await refresh(db, l.id)
+  })
   return pageOf(l)
 }
 
@@ -39,7 +45,8 @@ export const change = act(async (db, l, b) => {
   const field = oneOf(b.field, 'field', ['words', 'hour', 'other'])
   if (field === 'words') return changeWords(db, o.id, o.design_ok_at, b)
   if (await one(db, `select from order_changes where order_id = $1 and status = 'asked'`, [l.id])) throw new AppError('QUESTION_OPEN')
-  const w = field === 'hour' ? windowOf(await shopRules(db), day(b.day), time(b.hour, 'hour')) : null
+  const w = field === 'hour' ? windowOf(await shopRules(db), day(b.day), time(b.hour, 'hour'), await dayRow(db, day(b.day))) : null
+  if (w) await mustBeFree(db, dayOf(w.dueAt), clockOf(w.dueAt))
   if (w && w.dueAt.getTime() === o.due_at.getTime()) throw new AppError('SAME_DATE')
   if (w && w.dueAt.getTime() < Date.now()) throw new AppError('TOO_SOON')
   if (w && dayOf(w.dueAt) > addDays(today(), FARTHEST_DAYS)) throw new AppError('TOO_FAR')
@@ -50,8 +57,8 @@ export const change = act(async (db, l, b) => {
 async function changeWords(db: Db, orderId: string, designOk: Date | null, b: Body) {
   const question = kindOfShop((await shopRules(db)).kind).questions.find(q => q.key === 'words')!, becomes = text(b.text, 'text', question.max)
   const items = await many<{ id: string; was: string | null }>(db, 'select id, answers->>$2 was from order_items where order_id = $1 order by title', [orderId, question.name])
-  const item = b.item == null ? items[0] : items[whole(b.item, 'item', 0, 20)]
-  if (!item) throw new AppError('ITEM_NOT_FOUND')
+  const item = b.item == null ? items.find(i => i.was !== null) : items[whole(b.item, 'item', 0, 20)]
+  if (!item || item.was === null) throw new AppError('BAD_INPUT', { field: 'item' })
   await db.query('update order_items set answers = jsonb_set(answers, array[$2], to_jsonb($3::text)) where id = $1', [item.id, question.name, becomes])
   // A yes to a design was a yes to the old words.
   if (designOk) await db.query('update orders set design_ok_at = null where id = $1', [orderId])

@@ -10,7 +10,7 @@ import type { Call, Member } from '../../http/route.ts'
 import { kindOfShop } from '../../rules/kinds.ts'
 import { advanceOf } from '../../rules/money.ts'
 import { may } from '../../rules/rights.ts'
-import { refresh, tell } from '../news/index.ts'
+import { hears, refresh, tell, watchWords } from '../news/index.ts'
 import { usePhotos } from '../photos/index.ts'
 import { cancelRule, findShop, shopRules } from '../shops/index.ts'
 import { FARTHEST_DAYS } from './days.ts'
@@ -27,7 +27,7 @@ export async function ask(c: Call) {
     const customerId = await customer(db, b), now = await one<{ id: string }>(db, 'select id from quotes where screen_key = $1', [key])      // the second of two taps
     if (now) return { link: await linkTo(db, 'quote', now.id) }
     const shop = await shopRules(db), on = day(b.day), photos = list(b.photos ?? [], 'photos', 4).map(p => uuid(p, 'photos'))
-    if (shop.status !== 'live') throw new AppError('NOT_TAKING_ORDERS')
+    if (shop.status !== 'live' || shop.licenceOver) throw new AppError('NOT_TAKING_ORDERS')
     if (on < today()) throw new AppError('TOO_SOON')
     if (on > addDays(today(), FARTHEST_DAYS)) throw new AppError('TOO_FAR')
     if ((await one<{ n: number }>(db, `select count(*) n from quotes where customer_id = $1 and status = 'asked'`, [customerId]))!.n >= OPEN_AT_ONCE) throw new AppError('QUESTION_OPEN')
@@ -35,6 +35,7 @@ export async function ask(c: Call) {
     const q = await one<{ id: string }>(db,
       'insert into quotes (store_id, customer_id, offering_id, screen_key, wish, photos, wanted_on) values (current_shop(), $1, $2, $3, $4, $5, $6) returning id', 
       [customerId, maybe(b.item, v => uuid(v, 'item')), key, text(b.wish, 'wish', 1000), photos, on])
+    await watchWords(db, [b.wish], { about: q!.id, quote: q!.id })
     await tell(db, 'shop', 'quote_asked', { about: q!.id, quote: q!.id })
     return { link: await linkTo(db, 'quote', q!.id) }
   })
@@ -86,7 +87,7 @@ export async function refuse(c: Call) {
 
 // ── the shop's side ──
 /** A helper sees the wish, but no amount. */
-const forShop = async (db: Db, me: Member, id: string | null) => (await many(db, `select ${ROW}, q.points, c.name "buyer", (select id from chats where customer_id = q.customer_id and proven) "chat" from quotes q join customers c on c.id = q.customer_id
+const forShop = async (db: Db, me: Member, id: string | null) => (await many(db, `select ${ROW}, q.points, c.name "buyer", ${hears('c')} "hears", (select id from chats where customer_id = q.customer_id and proven order by account_id nulls first limit 1) "chat" from quotes q join customers c on c.id = q.customer_id
   where q.store_id = current_shop() and ($1::uuid is null or q.id = $1) order by q.status = 'asked' desc, q.asked_at desc limit 50`, [id])).map(({ totalPaise, advancePaise, ...q }) => may(me.role, 'see_money') ? { ...q, totalPaise, advancePaise } : q)
 export const quotes = (me: Member) => inShop(me.storeId, db => forShop(db, me, null), true)
 export const quote = (me: Member, id: string) => inShop(me.storeId, async db => {
@@ -94,12 +95,15 @@ export const quote = (me: Member, id: string) => inShop(me.storeId, async db => 
   if (!q) throw new AppError('NOT_FOUND')
   return q
 }, true)
+/** The shop has read the wish and decided, so nothing about it rings any more. */
+const answered = (db: Db, me: Member, id: string) => db.query(
+  `update notices set done_at = now(), done_by = $2 where event in ('quote_asked', 'hurt') and about_id = $1 and done_at is null`, [id, me.userId])
 export const sendPrice = (me: Member, id: string, b: Body) => inShop(me.storeId, async db => {
   const total = paise(b.totalPaise, 'totalPaise'), shop = await shopRules(db), advance = advanceOf(total, maybe(b.advancePercent, v => whole(v, 'advancePercent', 25, 100)) ?? shop.advancePercent)
   if (!await did(db, `update quotes set status = 'sent', title = $2, total_paise = $3, advance_paise = $4, points = $5, words = $6, sent_at = now(), ends_at = now() + make_interval(hours => $7) where id = $1 and status = 'asked'`,
     [id, name(b.title, 'title'), total, advance, whole(b.points ?? 1, 'points', 0, 100),
     maybe(b.words, v => text(v, 'words', 500)), OPEN_HOURS])) throw new AppError('QUOTE_FROZEN')
-  await db.query(`update notices set done_at = now(), done_by = $2 where event = 'quote_asked' and about_id = $1 and done_at is null`, [id, me.userId])
+  await answered(db, me, id)
   await tell(db, 'buyer', 'quote_sent', { about: id, quote: id })
   await refresh(db)
   return (await forShop(db, me, id))[0]
@@ -107,6 +111,7 @@ export const sendPrice = (me: Member, id: string, b: Body) => inShop(me.storeId,
 /** "Sorry, not this time." */
 export const noPrice = (me: Member, id: string) => inShop(me.storeId, async db => {
   if (!await did(db, `update quotes set status = 'ended' where id = $1 and status in ('asked', 'sent')`, [id])) throw new AppError('QUESTION_CLOSED')
+  await answered(db, me, id)
   await refresh(db)
   await refresh(db, id)
   return { ok: true }

@@ -14,7 +14,7 @@ Start at the [front page](../README.md).
 
 1. One subject, one file. If it stands somewhere else already, link to it.
 2. What you decide goes into [your decisions](1-for-you/5-decisions.md) on the same day.
-3. A plan keeps its number for ever. The next free one is **59**. Decisions with reasons: **0013**.
+3. A plan keeps its number for ever. The next free one is **60**. Decisions with reasons: **0019**.
 4. Plain words, short sentences. No secret keys, no names or messages of real buyers.
 5. Say what was tested, and what was not.
 6. Before saving: `node ops/check-release.mjs project`. It finds broken links and keys.

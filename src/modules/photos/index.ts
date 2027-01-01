@@ -15,17 +15,20 @@ export type Purpose = 'item' | 'logo' | 'order' | 'chat'
 const MOST_BYTES = { item: 1_000_000, logo: 1_000_000, order: 8_000_000, chat: 8_000_000 } as const satisfies Record<Purpose, number>
 const MOST_SMALL = 150_000
 const fileOf = (id: string) => `${settings.photoFolder}/${id}`, smallOf = (id: string) => `${fileOf(id)}-small`
-const write = async (to: string, body: Buffer) => {
+/** A full disk or a closed folder is no fault of the photo. The person reads that we know, and we do. */
+async function onDisk<T>(work: () => Promise<T>): Promise<T> {
+  try { return await work() } catch (err) { problem('photo_not_saved', kindOf(err)); throw new AppError('DISK_FULL') }
+}
+const write = (to: string, body: Buffer) => onDisk(async () => {
   await writeFile(`${to}.new`, body)
   await rename(`${to}.new`, to)                              // never half a photo under its real name
-}
+})
 
 /** Saved for 30 days, until something uses it. So photos of strangers and photos nobody used go by themselves. */
 export async function savePhoto(storeId: string, purpose: Purpose, raw: Buffer): Promise<{ id: string }> {
   const { type, body } = clean(raw), id = randomUUID()
   if (body.length > MOST_BYTES[purpose]) throw new AppError('TOO_BIG')
-  await mkdir(settings.photoFolder, { recursive: true })
-  const disk = await statfs(settings.photoFolder)
+  const disk = await onDisk(async () => { await mkdir(settings.photoFolder, { recursive: true }); return statfs(settings.photoFolder) })
   // The database lives on the same disk. Full of photos, it could not save an order.
   if (disk.bavail * disk.bsize < settings.freeDiskBytes) { problem('disk_nearly_full'); throw new AppError('DISK_FULL') }
   const isPrivate = purpose === 'order' || purpose === 'chat'
@@ -76,7 +79,7 @@ export async function deleteOldPhotos(ids: string[]): Promise<void> {
 }
 
 export const routes: Route[] = [
-  ...(['buyer', 'seller'] as const satisfies Side[]).map(side => anyone(side, 'GET', '/api/photos/:id', c => openPublic(uuid(c.params.id, 'id'), c.query.has('small')))),
+  ...(['buyer', 'seller', 'desk'] as const satisfies Side[]).map(side => anyone(side, 'GET', '/api/photos/:id', c => openPublic(uuid(c.params.id, 'id'), c.query.has('small')))),
   withPhoto(member('see_shop', 'POST', '/photos', c => savePhoto(c.me.storeId, oneOf(c.query.get('for'), 'for', ['item', 'logo', 'order', 'chat']), c.raw)),
     async c => { await limit(`photo:${c.params.shop}`, 200, 60) }),
   member('see_shop', 'GET', '/photos/:id', c => openPrivate(c.me.storeId, uuid(c.params.id, 'id'), c.query.has('small'))),

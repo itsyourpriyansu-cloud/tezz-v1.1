@@ -30,7 +30,7 @@ src/, server.ts   the app: pages and API
 worker/           what happens without a tap
 web/              the pages: buyer, seller, our desk
 db/changes/       one numbered file for each change of the database
-test/             all tests, with a pretend bank and pretend phones
+test/             all tests, with a pretend bank, phones and Instagram
 ops/              programs for releases, copies, alarms, numbers
 .github/          tests and the release button
 ```
@@ -42,5 +42,8 @@ ops/              programs for releases, copies, alarms, numbers
 | Documents, plans, maps | Here |
 | Release, copies, alarms, numbers page | Written. A first start from the finished package worked on this PC. Never tried on AWS or GitHub |
 | The app | **Here, written new.** Bakery and gift shop, orders, UPI, calendar, talks. [What is in it, and what is not](docs/2-system/architecture.md) |
-| AI, Instagram and WhatsApp inbox, automatic replies, Cashfree | Not built here yet |
+| AI | **Here:** listens for danger in ten languages, and prepares replies in the talk. The seller sends them |
+| Offers with codes, a seller's own domain | Here. The domain was tried only on this PC |
+| Instagram inbox, automatic replies, flow map | Here, tested with an Instagram that exists only in the tests |
+| WhatsApp and Facebook inbox, voice, Cashfree | Not built here yet |
 | The real site | Not on the internet |

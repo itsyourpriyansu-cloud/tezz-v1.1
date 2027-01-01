@@ -1,6 +1,6 @@
 # 58. The flow map: one post, one flow, set up with one sentence
 
-**Written 1 January 2027. Designed, with a working try-out and tested rules. Not in the app.** It builds on [plan 52](52-automatic-replies.md) (automatic replies) and changes one point of it: now there is a map. The decision behind it is [0012](../../decisions/0012-flow-map.md).
+**Written 1 January 2027. Built on the same day for Instagram, points a to e of section 9, tested only with an Instagram that exists in the tests.** Two things differ: when somebody takes no private messages, nothing is written in public, and Facebook comes later ([0015](../../decisions/0015-instagram-first.md)). It builds on [plan 52](52-automatic-replies.md) (automatic replies) and changes one point of it: now there is a map. The decision behind it is [0012](../../decisions/0012-flow-map.md).
 
 You asked: bring ManyChat's way of working into our system, with a flow map like n8n on phone and laptop, for comments under one particular post on Instagram and Facebook, with a fixed message and link, with our Mark-3 behind it, and set up by one command in the chat.
 

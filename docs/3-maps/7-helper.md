@@ -6,7 +6,7 @@ The cat, lion or dog prepares. **The seller always taps.**
 
 | Starts | Ends | Screens | Details | Built in step |
 |---|---|---|---|---|
-| The seller types or speaks | Answered, or changed after a tap | S13, S79, S80 | [55](../2-system/plans/messages/55-replies-offers-and-voice.md) | built before. Several jobs at once in 11 |
+| The seller types or speaks | Answered, or changed after a tap | S13, S79, S80 | [55](../2-system/plans/messages/55-replies-offers-and-voice.md) | built |
 
 ```mermaid
 sequenceDiagram
@@ -28,6 +28,8 @@ sequenceDiagram
 | Something is missing | One question, not five |
 | Two orders fit | Both are shown, the seller chooses |
 | A spoken yes | Changes nothing. Only a tap counts |
+| Many speak at once | One is heard, three wait. The next one reads "busy" and can type or try again |
+| What is kept | The sound never. The words stand in the talk with the helper for 90 days, like typed ones |
 | Money back, closing the shop, turning on an offer | Never by voice. The right page opens |
 
 ## 7.2 Add to your own list

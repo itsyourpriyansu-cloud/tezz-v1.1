@@ -32,12 +32,14 @@ get() { # address, fingerprint, file
   echo "$2  $3" | sha256sum -c --status 2>/dev/null && return
   curl -fsSL --retry 3 -o "$3.part" "$1"; echo "$2  $3.part" | sha256sum -c --quiet; mv "$3.part" "$3"
 }
-install -d -m 755 "$AI" "$AI/llama" "$AI/whisper"
+install -d -m 755 "$AI" "$AI/llama"
 get https://github.com/ggml-org/llama.cpp/releases/download/b13646/llama-b13646-bin-ubuntu-x64.tar.gz 4cee7443154a78480f0ffab06b583cd0cdcd62677d9ab16bade41e4936dd7d1f "$AI/llama.tar.gz"
 get https://huggingface.co/altslate/indic-embed-small-GGUF/resolve/c93cb7aad7a3c2234f0b3731430d9db91d0099b2/indic-embed-small-Q8_0.gguf c85c63290ce9dd688f47fdbaa120cb3e025bb941593b3f65da45b71d42c69a6e "$AI/meaning.gguf"
 get https://huggingface.co/altslate/indic-chat-lid-small-GGUF/resolve/ea8e9d91e24d639bafde4bd962c7fb66c4072ea3/indic-chat-lid-small-Q8_0.gguf ebf37e6a7ec2a167520b1d5a1a210164967cd00ba55e12a299d00942de1cd88b "$AI/language.gguf"
-get https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz a6199027fe5b4239c84171d2bca4c0ff44ec86a515494d5a39b237b212d429bd "$AI/whisper.tar.gz"
 tar -xzf "$AI/llama.tar.gz" -C "$AI/llama" --strip-components=1 --no-same-owner
+# Hearing the seller's voice.
+install -d -m 755 "$AI/whisper"
+get https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz a6199027fe5b4239c84171d2bca4c0ff44ec86a515494d5a39b237b212d429bd "$AI/whisper.tar.gz"
 tar -xzf "$AI/whisper.tar.gz" -C "$AI/whisper" --strip-components=1 --no-same-owner
 SPEECH=647ec20918e0bbc6c3c566f3fbd83c999f37e15ff7f5c7d7239f0a3f61449e9f
 # The makers give the speech model in another form. It is changed here, once, into the file whisper.cpp reads.
@@ -113,6 +115,25 @@ have /thezeroapp/ops/password || make /thezeroapp/ops/password "$(openssl rand -
 HASH="$(caddy hash-password --plaintext "$(aws ssm get-parameter --name /thezeroapp/ops/password --with-decryption --query Parameter.Value --output text)")"
 
 # ───────── the front door ─────────
+# Its own place, so it is there when a release is broken. It looks again by itself.
+install -d -m 755 "$BASE/down"
+cat > "$BASE/down/index.html" <<'EOF'
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="15">
+<title>Back in a moment</title>
+<style>
+:root { color-scheme: light dark }
+body { font: 17px/1.5 system-ui, sans-serif; margin: 20vh auto 0; max-width: 24rem; padding: 0 1.5rem }
+</style>
+<h1>Back in a moment</h1>
+<p>This page does not answer right now. Orders and messages that were sent are safe.</p>
+<p>It opens by itself as soon as it works again. You do not have to do anything.</p>
+</html>
+EOF
 cat > /etc/caddy/Caddyfile <<EOF
 {
 	on_demand_tls {
@@ -120,13 +141,20 @@ cat > /etc/caddy/Caddyfile <<EOF
 	}
 }
 
-(app) {
-	encode zstd gzip
-	header Strict-Transport-Security "max-age=31536000"
-	@inside path /internal/*
-	respond @inside 404
-	@live path /api/live
-	log_skip @live
+# What belongs to a whole address. Caddy refuses these two inside a "handle", so the desk takes them on their own.
+(site) {
+	# The app does not answer, and 20 seconds of waiting did not help.
+	handle_errors 502 503 504 {
+		header Cache-Control "no-store"
+		header Retry-After "15"
+		@api path /api/*
+		respond @api "{\"error\":\"BUSY\",\"words\":\"We are back in a moment. Please try again, nothing is done twice.\"}" 503
+		root * $BASE/down
+		rewrite * /index.html
+		file_server {
+			status 503
+		}
+	}
 	log {
 		output file /var/log/caddy/visits.log {
 			mode 0640
@@ -143,6 +171,15 @@ cat > /etc/caddy/Caddyfile <<EOF
 			}
 		}
 	}
+}
+
+(app) {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	@inside path /internal/*
+	respond @inside 404
+	@live path /api/live
+	log_skip @live
 	reverse_proxy 127.0.0.1:8787 {
 		lb_try_duration 20s
 		lb_try_interval 250ms
@@ -150,6 +187,7 @@ cat > /etc/caddy/Caddyfile <<EOF
 }
 
 $DOMAIN, seller.$DOMAIN {
+	import site
 	import app
 }
 
@@ -158,6 +196,7 @@ www.$DOMAIN {
 }
 
 desk.$DOMAIN {
+	import site
 	header X-Robots-Tag "noindex, nofollow"
 	handle_path /numbers* {
 		basic_auth {
@@ -177,6 +216,7 @@ https:// {
 	tls {
 		on_demand
 	}
+	import site
 	import app
 }
 
@@ -217,7 +257,7 @@ $4
 WantedBy=multi-user.target
 EOF
 }
-[ ! -f "$FROM/worker/meaning.ts" ] || { unit ai "small models" worker/meaning.ts "OOMScoreAdjust=500"; AI_UNIT=thezeroapp-ai; }
+[ ! -f "$FROM/worker/meaning.ts" ] || { unit ai "small models" worker/meaning.ts $'OOMScoreAdjust=500\nCPUWeight=50'; AI_UNIT=thezeroapp-ai; }
 unit server "pages and API" server.ts "OOMScoreAdjust=-200"
 unit worker "replies, alerts, refunds" worker/index.ts ""
 

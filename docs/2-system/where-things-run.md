@@ -1,6 +1,6 @@
 # Where things run, and how the server finds the right shop
 
-> The first release has no small AI models and no Cashfree. The server installs the models by itself as soon as a release contains them.
+> The first release has three small AI models, for meaning, language and speech. Cashfree is not connected yet. The server installs the models by itself.
 
 ## 1. One server, and what is on it
 
@@ -13,7 +13,8 @@ flowchart TB
     W["worker/index.ts<br/>replies, alerts, refunds"] --> DB
     W -->|8090| M1["What does it mean?"]
     W -->|8091| M2["Which language?"]
-    S -->|8092| M3["Speech"]
+    S -->|8090| M1
+    S -->|8091| M2
     N["watch.mjs<br/>each minute"] --> DB
   end
   DB -->|"each 5 min"| S3["Store in Mumbai"] --> S4["Store in Hyderabad"]
@@ -29,12 +30,12 @@ flowchart TB
 | Front door | `caddy` | `caddy` | 80, 443 | **Yes, the only one** | `/var/lib/caddy` |
 | Pages and API | `thezeroapp-server` | `app_user` | 8787 | No | `/opt/thezeroapp/current` |
 | Worker | `thezeroapp-worker` | `app_user` | none | No | the same |
-| Small AI models | `thezeroapp-ai` | `app_user` | 8090, 8091, 8092 | No | `/opt/thezeroapp-ai` |
+| Small AI models | `thezeroapp-ai` | `app_user` | 8090, 8091, 8092 for the voice | No | `/opt/thezeroapp-ai` |
 | Database | `postgresql@18-main` | `postgres` | none, a socket | No | `/var/lib/postgresql/18` |
 | Watcher | `thezeroapp-watch` | `watcher` | none | No | `/var/lib/thezeroapp/numbers` |
 | Copies | `thezeroapp-night`, `-files`, `-practise` | `root`, `postgres` | none | No | the store |
 
-**Memory, my estimate:** the three models 660 MB (measured on the demo), database 400 MB, server and worker 250 MB, front door 50 MB, Ubuntu 250 MB. Together 1.6 of 2 GB. It is tight. The alarm rings at 90%, and then `t3a.medium` with 4 GB is the answer (₹840 more each month).
+**Memory:** the three models 620 MB (measured on 1 January 2027: twice 230 for reading, 160 for the voice while it writes down 14 seconds of speech), server and worker 250 MB. My estimates: database 400 MB, front door 50 MB, Ubuntu 250 MB. Together about 1.6 of 2 GB, and 2 GB on the disk for a bad moment. Enough for a test with a few shops, and tight. The alarm rings at 90%, and then `t3a.medium` with 4 GB is the answer (₹840 more each month).
 
 ## 2. When there are more
 

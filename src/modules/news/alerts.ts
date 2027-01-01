@@ -4,12 +4,12 @@ import { type Db, inShop, one, pool } from '../../core/db.ts'
 import { info, kindOf, problem } from '../../core/log.ts'
 import { linkTo } from '../../core/links.ts'
 import { settings } from '../../core/settings.ts'
-import { firstName, newsOf, templateOf } from '../../rules/news.ts'
+import { firstName, isMuted, newsOf, templateOf } from '../../rules/news.ts'
 
 const TRIES = 5
 type Ready = { alert: Alert; row: string }
 /** Why nothing is sent, as the outcome of the job. In quiet hours the job waits. */
-type Why = 'GONE' | 'SEEN' | 'NO_PERMISSION' | 'UNKNOWN' | 'MONTH_LIMIT' | 'QUIET'
+type Why = 'GONE' | 'SEEN' | 'NO_PERMISSION' | 'UNKNOWN' | 'MONTH_LIMIT' | 'QUIET' | 'MUTED'
 
 /** Sends the next message that is due. False when there is none. */
 export async function sendNextAlert(): Promise<boolean> {
@@ -33,8 +33,8 @@ export async function sendNextAlert(): Promise<boolean> {
 }
 
 async function prepare(db: Db, storeId: string, noticeId: string): Promise<Ready | Why> {
-  const n = await one(db, `select n.id, n.event, n.for_role, n.done_at, n.order_id, n.chat_id, n.quote_id, s.name shop, s.handle, c.name, c.phone, c.proven_at, c.updates_at, c.stopped_at, t.waiting_since, t.buyer_seen, t.last_seq, t.proven or t.from_order is not null known,
-      coalesce((select string_agg(title, ', ' order by title) from order_items where order_id = o.id), q.title, 'your order') item
+  const n = await one(db, `select n.id, n.event, n.about_id, exists (select from comments k where k.id = n.about_id) "comment", n.for_role, n.done_at, n.order_id, n.chat_id, n.quote_id, s.name shop, s.handle, c.name, c.phone, c.proven_at, c.updates_at, c.stopped_at, t.waiting_since, t.buyer_seen, t.last_seq, t.proven or t.from_order is not null known,
+      coalesce((select string_agg(title, ', ' order by title) from order_items where order_id = o.id), q.title, case when n.event in ('licence_ends', 'licence_over') then to_char(s.fssai_ends_on, 'FMDD FMMonth') end, 'your order') item
     from notices n join stores s on s.id = n.store_id left join orders o on o.id = n.order_id left join chats t on t.id = n.chat_id left join quotes q on q.id = n.quote_id
       left join customers c on c.id = coalesce(o.customer_id, t.customer_id, q.customer_id) where n.id = $1`, [noticeId])
   const news = n && newsOf(n.event)
@@ -50,11 +50,12 @@ async function prepare(db: Db, storeId: string, noticeId: string): Promise<Ready
     link = n.order_id ? await linkTo(db, 'order', n.order_id) : n.quote_id ? await linkTo(db, 'quote', n.quote_id) : await linkTo(db, 'chat', n.chat_id)
   } else {
     if (n.done_at || (n.event === 'message' && !n.waiting_since)) return 'SEEN'
-    const owner = await one(db, `select u.phone, u.alerts_off_at, is_quiet(m.quiet, m.quiet_from, m.quiet_until, now()) quiet from store_members m join users u on u.id = m.user_id where m.role = 'owner' limit 1`)
+    const owner = await one(db, `select u.phone, u.alerts_off_at, is_quiet(m.quiet, m.quiet_from, m.quiet_until, now()) quiet, m.muted from store_members m join users u on u.id = m.user_id where m.role = 'owner' limit 1`)
     if (!owner || owner.alerts_off_at) return 'NO_PERMISSION'
+    if (isMuted(n.event, owner.muted)) return 'MUTED'
     if (owner.quiet && news.tone !== 'danger') return 'QUIET'
     to = owner.phone
-    link = `${settings.sellerSite}/${n.handle}/${n.order_id ? `orders/${n.order_id}` : n.quote_id ? `prices/${n.quote_id}` : n.chat_id ? `inbox/${n.chat_id}` : ''}`
+    link = `${settings.sellerSite}/${n.handle}/${n.order_id ? `orders/${n.order_id}` : n.quote_id ? `prices/${n.quote_id}` : n.chat_id ? `inbox/${n.chat_id}` : n.comment ? 'comments' : n.event === 'task_due' ? 'days' : n.event.startsWith('licence') ? 'settings/licence' : /_ended$/.test(n.event) ? 'channels' : n.event === 'flow_paused' ? `flows/${n.about_id}` : ''}`
   }
   // An earlier try that never reported back may have arrived.
   if (await one(db, 'select from alerts where notice_id = $1', [noticeId])) return 'UNKNOWN'

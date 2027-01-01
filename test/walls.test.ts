@@ -40,6 +40,12 @@ test('every address of a shop: signed in, in this shop, with the right, and neve
   await mine.seller.post(`${mine.at}/helpers`, { phone: HELPER, name: 'Ravi' })
   await helper.signIn(HELPER)
   const notes = JSON.stringify(await mine.seller.get(`${mine.at}/orders/${orderId}`)), workId = JSON.parse(notes).work[0].id, paymentId = JSON.parse(notes).money.payments[0].id
+  await app.visitor('buyer').post('/api/shop/crumbstudio/chat', { name: 'Tara Iyer', phone: '+919800000991', text: 'Is anybody there?', key: randomUUID() })
+  const chatId = (await mine.seller.get(`${mine.at}/chats`)).find((c: any) => c.last === 'Is anybody there?').id
+  // A reply of ours that waits has a plain number. Its account is off, so nothing sends it.
+  const waits = String((await app.owner(`with a as (insert into channel_accounts (store_id, channel, external_id, name, state) select store_id, 'instagram', 'walls', 'walls', 'off' from chats where id = $1 returning id, store_id),
+      l as (insert into lanes (account_id, store_id, lane) select id, store_id, 'talk' from a returning account_id, store_id, lane)
+    insert into outbox (store_id, account_id, lane, chat_id, auto, body, once) select store_id, account_id, lane, $1, 'flow', 'x', 'walls' from l returning id`, [chatId]))[0]!.id)
   let checked = 0
   for (const r of routes) {
     if (r.who.kind !== 'member') {
@@ -52,8 +58,9 @@ test('every address of a shop: signed in, in this shop, with the right, and neve
     if (!may('helper', r.who.right)) assert.equal(await ask(helper, fill('crumbstudio', randomUUID())), 'OWNER_ONLY', r.path)
     // The other shop sends our ids to its own address, with everything a real page would send, so the id itself has to stop it.
     const sent = (id: string) => ['ready', addDays(today(), 3)].map(to => ({ to, day: addDays(today(), 3), hour: '12:00', plan: 0, moves: [{ work: id, to }], there: true, done: true, on: true, yes: true, question: id, paise: 1000,
-      leftPaise: 60_000, totalPaise: 90_000, title: 'Mine now', reason: 'x', reply: 'x', text: 'Hello', key: randomUUID(), code: '1234', add: 1, sizes: [{ id, pricePaise: 1000 }], answer: 'yes' }))
-    if (r.path.includes(':id')) for (const id of [orderId, workId, paymentId, mine.item.id, mine.size]) {
+      leftPaise: 60_000, totalPaise: 90_000, title: 'Mine now', reason: 'x', reply: 'x', text: 'Hello', key: randomUUID(), code: '1234', add: 1, sizes: [{ id, pricePaise: 1000 }], answer: 'yes',
+      name: 'Mine', kind: 'percent', value: 10, from: today(), until: addDays(today(), 3), where: 'public', no: 1, upTo: 1 }))
+    if (r.path.includes(':id')) for (const id of r.path.includes('/by-itself/') ? [waits] : [orderId, workId, paymentId, mine.item.id, mine.size, chatId]) {
       const said: string[] = []
       for (const body of r.method === 'GET' ? [undefined] : sent(id)) said.push(await other.seller.no(r.method, fill('giftcorner', id), body))
       for (const s of said) assert.match(s, /^(.*_NOT_FOUND|NOT_FOUND|WORK_DONE|QUESTION_CLOSED|NOTHING_TO_DECIDE|QUOTE_FROZEN|BAD_INPUT)$/, `${r.method} ${r.path}`)
@@ -62,6 +69,7 @@ test('every address of a shop: signed in, in this shop, with the right, and neve
     checked++
   }
   assert.ok(checked > 40)
+  assert.equal((await app.owner('select state from outbox where id = $1', [waits]))[0]!.state, 'waiting')
   assert.equal(JSON.stringify(await mine.seller.get(`${mine.at}/orders/${orderId}`)), notes)      // and nothing changed
 })
 

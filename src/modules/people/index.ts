@@ -1,5 +1,5 @@
 // Signing in and out. Buyers, sellers and the desk have separate sign-ins, each only on its own address.
-import { did, one, pool } from '../../core/db.ts'
+import { type Db, did, inOneStep, one, pool } from '../../core/db.ts'
 import { AppError } from '../../core/errors.ts'
 import { type Body, name, phone, typed } from '../../core/input.ts'
 import { limit } from '../../core/limits.ts'
@@ -7,6 +7,7 @@ import { newToken, sha256, unlock } from '../../core/secret.ts'
 import { anyone, type Call, desk, person, type Person, type Route, type Side, signedIn } from '../../http/route.ts'
 import { stepOf } from './app-code.ts'
 import { checkCode, sendCode } from './codes.ts'
+import { useFirstLink } from './first-link.ts'
 
 export { checkCode, sendCode } from './codes.ts'
 
@@ -33,10 +34,18 @@ async function signIn({ body, side, ip }: Call) {
   await checkCode(from, 'sign_in', body, ip)
   const u = await one<Person>(pool, `insert into users (phone) values ($1) on conflict (phone) do update set phone = excluded.phone returning id, phone, name`, [from])
   if (side === 'buyer') await pool.query('select prove_phone($1)', [from])
+  return letIn(pool, u!, side)
+}
+async function letIn(db: Pick<Db, 'query'>, u: Person, side: Side) {
   const token = newToken()
-  await pool.query('insert into sessions (token_hash, user_id, side, ends_at) values ($1, $2, $3, now() + make_interval(hours => $4))',
-  [sha256(token), u!.id, side, DAYS[side] * 24])
-  return signedIn(token, { name: u!.name })
+  await db.query('insert into sessions (token_hash, user_id, side, ends_at) values ($1, $2, $3, now() + make_interval(hours => $4))',
+  [sha256(token), u.id, side, DAYS[side] * 24])
+  return signedIn(token, { name: u.name })
+}
+/** A tester with a link of ours. In one step, so a link is used up only when the sign-in is there. */
+async function signInByLink({ body, side, ip }: Call) {
+  await limit(`first-link:${ip}`, 20, 60)
+  return inOneStep(async db => letIn(db, await useFirstLink(db, typed(body.link), side), side))
 }
 async function saveName(me: Person, body: Body) {
   const n = name(body.name, 'name', 60)
@@ -64,6 +73,7 @@ export const routes: Route[] = [
       return signedIn(null, { ok: true })
     }),
   ]),
+  ...(['seller', 'desk'] as const).map(side => anyone(side, 'POST', '/api/sign-in/link', signInByLink)),
   ...(['buyer', 'seller'] as const).flatMap(side => [
     person(side, 'GET', '/api/me', c => ({ name: c.person.name, phoneEnds: c.person.phone.slice(-4) })),
     person(side, 'PUT', '/api/me', c => saveName(c.person, c.body)),

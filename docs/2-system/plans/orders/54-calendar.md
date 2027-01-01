@@ -1,6 +1,6 @@
 # 54. The calendar: every date in one place, for seller, buyer and Zee
 
-**Written 31 December 2026. Drawn and tested, not built.** No app code changed. It joins the hours and Google from [49](49-booking-calendar.md) with the work days from [51](51-work-plan-and-moving-orders.md), and is part of the [complete plan](../../../1-for-you/4-order-of-work.md).
+**Written 31 December 2026. Built on 1 January 2027, without Google:** list, day, week and month, own tasks with an hour, a reminder and repeating. It joins the hours and Google from [49](49-booking-calendar.md) with the work days from [51](51-work-plan-and-moving-orders.md), and is part of the [complete plan](../../../1-for-you/4-order-of-work.md).
 
 You asked for a calendar like Google's, where you see orders and tasks, open one and see everything, joined to the database and to the AI.
 

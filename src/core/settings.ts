@@ -61,12 +61,33 @@ export const settings = Object.freeze({
   whatsappPhoneId: env.META_WHATSAPP_PHONE_ID ?? '',
   metaVersion: env.META_API_VERSION ?? 'v23.0',
 
+  // The shops' own Instagram accounts. Empty until our app at Meta is ready: then the page says that it is not connected yet.
+  instagramAppId: env.INSTAGRAM_APP_ID ?? '',
+  instagramSecret: env.INSTAGRAM_APP_SECRET ?? '',
+  // The shops' own Facebook Pages and WhatsApp numbers. Two login configurations of the same app at Meta. Empty: that one is not connected yet.
+  metaAppId: env.META_APP_ID ?? '',
+  metaSecret: env.META_APP_SECRET ?? '',
+  facebookLogin: env.META_FACEBOOK_LOGIN ?? '',
+  whatsappLogin: env.META_WHATSAPP_LOGIN ?? '',
+  /** A word of our own that Meta says once, when it learns our address. The same for all three. */
+  instagramHello: env.INSTAGRAM_HELLO ?? '',
+
+  // Our small AI models on this computer. Without the files the app goes on without them.
+  llamaServer: env.LLAMA_SERVER ?? `.local/llama/llama-server${process.platform === 'win32' ? '.exe' : ''}`,
+  meaningFile: env.MEANING_FILE ?? '.local/models/indic-embed-small/model-Q8_0.gguf',
+  languageFile: env.LANGUAGE_FILE ?? '.local/models/indic-chat-lid-small/indic-chat-lid-small-Q8_0.gguf',
+  whisperServer: env.WHISPER_SERVER ?? `.local/whisper/whisper-server${process.platform === 'win32' ? '.exe' : ''}`,
+  speechFile: env.SPEECH_FILE ?? '.local/models/hinglish-swift/model-q8.bin',
+
   // What one day or one month may cost at most.
   codesADay: number('CODES_A_DAY', 500, 1, 100_000),
   alertsAMonth: number('WHATSAPP_A_MONTH', 3_000, 0, 1_000_000),
   alertsAMonthForAShop: number('WHATSAPP_A_MONTH_FOR_A_SHOP', 300, 0, 100_000),
   /** Photos are refused when less than this is free, because the database is on the same disk. */
   freeDiskBytes: number('FREE_DISK_MB', live ? 3_000 : 0, 0, 1_000_000) * 1_000_000,
+
+  /** Written by the program that makes the copies (ops/server/copies.sh). The desk shows when the last ones were made. */
+  copiesFile: env.COPIES_FILE ?? '/var/lib/thezeroapp/numbers/copies.jsonl',
 
   /** Tests are faster than people. On the real site this is always 1. */
   limitTimes: live ? 1 : number('LIMIT_TIMES', 1, 1, 100_000),

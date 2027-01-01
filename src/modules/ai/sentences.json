@@ -1,0 +1,745 @@
+{
+  "about": "Every sentence the AI can choose from, in English, Hindi and Telugu. {{blanks}} are filled from the shop. Written with the help of an AI: somebody who speaks the language has to read it before real buyers do.",
+  "replies": {
+    "bored": [
+      {
+        "en": [
+          "Oh, one of those slow days, {{buyer_name}}! Want a joke, or shall I show you what is new here?",
+          "I know that feeling, {{buyer_name}}. Tell me, what do you usually do for fun?",
+          "Boredom is no fun, {{buyer_name}}! Have a look around our page, or just stay and chat a little."
+        ],
+        "hi": [
+          "Arre {{buyer_name}} ji, aise slow din sabke aate hain! Ek joke sunaun, ya kuch naya dikhaun?",
+          "Samajh sakte hain {{buyer_name}} ji. Bataiye, khaali time mein aapko kya pasand hai?",
+          "Bore mat hoiye {{buyer_name}} ji! Hamara page dekhiye, ya thodi gapshap kar lijiye."
+        ],
+        "te": [
+          "Ayyo {{buyer_name}} garu, ilanti rojulu andariki untayi! Oka joke cheppana, leda kothavi chupinchana?",
+          "Ardham chesukogalanu {{buyer_name}} garu. Khaliga unnappudu meeku em ishtam cheppandi?",
+          "Bore avvakandi {{buyer_name}} garu! Maa page chudandi, leda konchem kaburlu cheppukundam."
+        ]
+      },
+      {
+        "en": [
+          "Oh, one of those slow days! Want a joke, or shall I show you what is new here?\n{{store_name}}",
+          "I know that feeling. Tell me, what do you usually do for fun?\n{{store_name}}",
+          "Boredom is no fun! Have a look around our page, or just stay and chat a little.\n{{store_name}}"
+        ],
+        "hi": [
+          "Arre, aise slow din sabke aate hain! Ek joke sunaun, ya kuch naya dikhaun?\n{{store_name}}",
+          "Samajh sakte hain. Bataiye, khaali time mein aapko kya pasand hai?\n{{store_name}}",
+          "Bore mat hoiye! Hamara page dekhiye, ya thodi gapshap kar lijiye.\n{{store_name}}"
+        ],
+        "te": [
+          "Ayyo, ilanti rojulu andariki untayi! Oka joke cheppana, leda kothavi chupinchana?\n{{store_name}}",
+          "Ardham chesukogalanu. Khaliga unnappudu meeku em ishtam cheppandi?\n{{store_name}}",
+          "Bore avvakandi! Maa page chudandi, leda konchem kaburlu cheppukundam.\n{{store_name}}"
+        ]
+      }
+    ],
+    "happy": [
+      {
+        "en": [
+          "That is wonderful news, {{buyer_name}}! So happy for you!",
+          "Yay, {{buyer_name}}! You made me smile. Congratulations!",
+          "How lovely, {{buyer_name}}! Enjoy every bit of it."
+        ],
+        "hi": [
+          "Arre wah {{buyer_name}} ji! Bahut bahut badhai!",
+          "Kya baat hai {{buyer_name}} ji! Aapne dil khush kar diya.",
+          "Badhai ho {{buyer_name}} ji! Yeh khushi yun hi bani rahe."
+        ],
+        "te": [
+          "Wow {{buyer_name}} garu! Hearty congratulations andi!",
+          "Chala santosham {{buyer_name}} garu! Vinagane navvu vachindi.",
+          "Entha manchi maata {{buyer_name}} garu! Baaga enjoy cheyandi."
+        ]
+      },
+      {
+        "en": [
+          "That is wonderful news! So happy for you!\n{{store_name}}",
+          "Yay! You made me smile. Congratulations!\n{{store_name}}",
+          "How lovely! Enjoy every bit of it.\n{{store_name}}"
+        ],
+        "hi": [
+          "Arre wah! Bahut bahut badhai!\n{{store_name}}",
+          "Kya baat hai! Aapne dil khush kar diya.\n{{store_name}}",
+          "Badhai ho! Yeh khushi yun hi bani rahe.\n{{store_name}}"
+        ],
+        "te": [
+          "Wow! Hearty congratulations andi!\n{{store_name}}",
+          "Chala santosham! Vinagane navvu vachindi.\n{{store_name}}",
+          "Entha manchi maata! Baaga enjoy cheyandi.\n{{store_name}}"
+        ]
+      }
+    ],
+    "joke": [
+      {
+        "en": [
+          "Here you go, {{buyer_name}}: why did the phone wear glasses? Because it lost all its contacts!",
+          "Okay {{buyer_name}}: why was the maths book so sad? It had too many problems!",
+          "This is my favourite, {{buyer_name}}: what did the sea say to the beach? Nothing, it just waved!"
+        ],
+        "hi": [
+          "Lijiye {{buyer_name}} ji: phone ne chashma kyun pehna? Kyunki uske saare contacts kho gaye!",
+          "Suniye {{buyer_name}} ji: maths ki kitaab itni udaas kyun thi? Kyunki uske paas bahut saari problems thi!",
+          "Yeh wala suniye {{buyer_name}} ji: samundar ne kinare se kya kaha? Kuch nahi, bas lehra diya!"
+        ],
+        "te": [
+          "Vinandi {{buyer_name}} garu: phone enduku kallajodu pettukundi? Daani contacts anni poyayi kabatti!",
+          "Idigo {{buyer_name}} garu: maths pustakam enduku antha digulu ga undi? Daaniki anni problems kada!",
+          "Idi vinandi {{buyer_name}} garu: samudram odduki em cheppindi? Emi ledu, oka wave ichindi!"
+        ]
+      },
+      {
+        "en": [
+          "Here you go: why did the phone wear glasses? Because it lost all its contacts!\n{{store_name}}",
+          "Okay: why was the maths book so sad? It had too many problems!\n{{store_name}}",
+          "This is my favourite: what did the sea say to the beach? Nothing, it just waved!\n{{store_name}}"
+        ],
+        "hi": [
+          "Lijiye: phone ne chashma kyun pehna? Kyunki uske saare contacts kho gaye!\n{{store_name}}",
+          "Suniye: maths ki kitaab itni udaas kyun thi? Kyunki uske paas bahut saari problems thi!\n{{store_name}}",
+          "Yeh wala suniye: samundar ne kinare se kya kaha? Kuch nahi, bas lehra diya!\n{{store_name}}"
+        ],
+        "te": [
+          "Vinandi: phone enduku kallajodu pettukundi? Daani contacts anni poyayi kabatti!\n{{store_name}}",
+          "Idigo: maths pustakam enduku antha digulu ga undi? Daaniki anni problems kada!\n{{store_name}}",
+          "Idi vinandi: samudram odduki em cheppindi? Emi ledu, oka wave ichindi!\n{{store_name}}"
+        ]
+      }
+    ],
+    "howareyou": [
+      {
+        "en": [
+          "Doing well, thank you for asking, {{buyer_name}}! How are you?",
+          "All good here, {{buyer_name}}. How is your day going?",
+          "Busy and happy here, {{buyer_name}}! How about you?"
+        ],
+        "hi": [
+          "Hum badhiya hain {{buyer_name}} ji, poochne ke liye shukriya! Aap kaise hain?",
+          "Sab accha hai {{buyer_name}} ji. Aapka din kaisa chal raha hai?",
+          "Yahan sab mast hai {{buyer_name}} ji! Aap sunaiye."
+        ],
+        "te": [
+          "Memu bagunnam {{buyer_name}} garu, adiginanduku thanks! Meeru ela unnaru?",
+          "Ikkada anta bagundi {{buyer_name}} garu. Mee roju ela undi?",
+          "Baagunnam {{buyer_name}} garu! Meeru cheppandi."
+        ]
+      },
+      {
+        "en": [
+          "Doing well, thank you for asking! How are you?\n{{store_name}}",
+          "All good here. How is your day going?\n{{store_name}}",
+          "Busy and happy here! How about you?\n{{store_name}}"
+        ],
+        "hi": [
+          "Hum badhiya hain, poochne ke liye shukriya! Aap kaise hain?\n{{store_name}}",
+          "Sab accha hai. Aapka din kaisa chal raha hai?\n{{store_name}}",
+          "Yahan sab mast hai! Aap sunaiye.\n{{store_name}}"
+        ],
+        "te": [
+          "Memu bagunnam, adiginanduku thanks! Meeru ela unnaru?\n{{store_name}}",
+          "Ikkada anta bagundi. Mee roju ela undi?\n{{store_name}}",
+          "Baagunnam! Meeru cheppandi.\n{{store_name}}"
+        ]
+      }
+    ],
+    "balance": [
+      {
+        "en": [
+          "Your full payment of {{settled}} has reached us, so there is no balance.",
+          "All settled, we have your full {{settled}}."
+        ],
+        "hi": [
+          "Aapka poora {{settled}} mil chuka hai, koi balance nahi hai."
+        ],
+        "te": [
+          "Mee motham {{settled}} maaku andindi, inka balance emi ledu andi."
+        ]
+      },
+      {
+        "en": [
+          "Your balance is {{balance}}.",
+          "You have {{balance}} left to pay.",
+          "Just checked, {{balance}} is still to be paid."
+        ],
+        "hi": [
+          "Aapka balance {{balance}} hai.",
+          "Abhi {{balance}} dena baaki hai.",
+          "Check kiya, {{balance}} baaki hai."
+        ],
+        "te": [
+          "Mee balance {{balance}} andi.",
+          "Inka {{balance}} ivvali andi.",
+          "Check chesanu andi, {{balance}} baaki undi."
+        ]
+      }
+    ],
+    "paid": [
+      {
+        "en": [
+          "We have received {{amount_paid}} from you so far. The last payment was {{last_payment}}.",
+          "So far {{amount_paid}} has reached us, the latest was {{last_payment}}."
+        ],
+        "hi": [
+          "Aapse ab tak {{amount_paid}} mila hai. Aakhri payment: {{last_payment}}.",
+          "Ab tak {{amount_paid}} humein mil chuka hai, aakhri payment {{last_payment}}."
+        ],
+        "te": [
+          "Mee nundi ippati varaku {{amount_paid}} vachindi andi. Chivari payment: {{last_payment}}.",
+          "Ippati varaku {{amount_paid}} maaku andindi, chivari payment {{last_payment}}."
+        ]
+      },
+      {
+        "en": [
+          "We have received {{amount_paid}} from you so far.",
+          "So far {{amount_paid}} has reached us."
+        ],
+        "hi": [
+          "Aapse ab tak {{amount_paid}} mila hai.",
+          "Ab tak {{amount_paid}} humein mil chuka hai."
+        ],
+        "te": [
+          "Mee nundi ippati varaku {{amount_paid}} vachindi andi.",
+          "Ippati varaku {{amount_paid}} maaku andindi andi."
+        ]
+      }
+    ],
+    "price": [
+      {
+        "en": [
+          "The total for your order is {{order_total}}.",
+          "Your order comes to {{order_total}} in all."
+        ],
+        "hi": [
+          "Aapke order ka total {{order_total}} hai.",
+          "Sab milakar {{order_total}} hota hai."
+        ],
+        "te": [
+          "Mee order total {{order_total}} andi.",
+          "Motham kalipi {{order_total}} avutundi andi."
+        ]
+      },
+      {
+        "en": [
+          "The price is {{quote_total}}. The advance to book is {{quote_advance}}.",
+          "It comes to {{quote_total}}. You can book it with {{quote_advance}} as advance."
+        ],
+        "hi": [
+          "Price {{quote_total}} hai. Book karne ke liye advance {{quote_advance}} hai.",
+          "Total {{quote_total}} hoga, aur book karne ke liye {{quote_advance}} advance."
+        ],
+        "te": [
+          "Price {{quote_total}} andi. Book cheyadaniki advance {{quote_advance}}.",
+          "Motham {{quote_total}} avutundi andi, book cheyadaniki {{quote_advance}} advance."
+        ]
+      }
+    ],
+    "advance": [
+      {
+        "en": [
+          "The advance to book is {{quote_advance}}.",
+          "You can book it with {{quote_advance}} now."
+        ],
+        "hi": [
+          "Book karne ke liye advance {{quote_advance}} hai.",
+          "Abhi {{quote_advance}} dekar book kar sakte hain."
+        ],
+        "te": [
+          "Book cheyadaniki advance {{quote_advance}} andi.",
+          "Ippudu {{quote_advance}} ichi book chesukovachu andi."
+        ]
+      }
+    ],
+    "valid": [
+      {
+        "en": [
+          "This price is valid until {{quote_valid_until}}.",
+          "We are holding this price until {{quote_valid_until}}."
+        ],
+        "hi": [
+          "Yeh price {{quote_valid_until}} tak valid hai.",
+          "Is price par {{quote_valid_until}} tak book kar sakte hain."
+        ],
+        "te": [
+          "Ee price {{quote_valid_until}} varaku untundi andi.",
+          "Ee price ki {{quote_valid_until}} varaku book chesukovachu andi."
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "en": [
+          "Your order is {{order_status}}. We plan to have it ready by {{ready_date}}.",
+          "It is {{order_status}} right now, and we are aiming for {{ready_date}}.",
+          "I checked for you: it is {{order_status}}, planned for {{ready_date}}."
+        ],
+        "hi": [
+          "Aapka order abhi {{order_status}}. Hamara plan {{ready_date}} tak ready karne ka hai.",
+          "Check kiya, order abhi {{order_status}}. {{ready_date}} tak dene ka plan hai."
+        ],
+        "te": [
+          "Mee order ippudu {{order_status}}. {{ready_date}} ki ready cheyalani plan andi.",
+          "Check chesanu andi, mee order {{order_status}}. {{ready_date}} ki ivvalani plan."
+        ]
+      },
+      {
+        "en": [
+          "Your order is {{order_status}}.",
+          "I checked for you: it is {{order_status}}."
+        ],
+        "hi": [
+          "Aapka order {{order_status}}.",
+          "Check kiya, aapka order {{order_status}}."
+        ],
+        "te": [
+          "Mee order {{order_status}} andi.",
+          "Check chesanu andi, mee order {{order_status}}."
+        ]
+      }
+    ],
+    "area": [
+      {
+        "en": [
+          "We are in {{area}}.",
+          "You will find us in {{area}}."
+        ],
+        "hi": [
+          "Hum {{area}} mein hain.",
+          "Humari jagah {{area}} mein hai."
+        ],
+        "te": [
+          "Memu {{area}} lo unnamu andi.",
+          "Maa place {{area}} lo undi andi."
+        ]
+      }
+    ],
+    "item": [
+      {
+        "en": [
+          "Your order is for: {{item}}.",
+          "You ordered: {{item}}."
+        ],
+        "hi": [
+          "Aapka order hai: {{item}}.",
+          "Aapne yeh order kiya tha: {{item}}."
+        ],
+        "te": [
+          "Mee order: {{item}} andi.",
+          "Meeru order chesindi: {{item}} andi."
+        ]
+      }
+    ],
+    "hello": [
+      {
+        "en": [
+          "Hello! This is {{store_name}}. How can we help you?",
+          "Hi there! {{store_name}} here, what can we do for you?"
+        ],
+        "hi": [
+          "Namaste! {{store_name}} se. Bataiye, kaise madad karein?",
+          "Namaste ji! {{store_name}} yahan, bataiye."
+        ],
+        "te": [
+          "Namaskaram andi! {{store_name}} nundi. Cheppandi, ela help cheyagalam?",
+          "Namaskaram! {{store_name}} andi, cheppandi."
+        ]
+      }
+    ],
+    "thanks": [
+      {
+        "en": [
+          "You're welcome, {{buyer_name}}!",
+          "Happy to help, {{buyer_name}}!",
+          "Anytime, {{buyer_name}}!"
+        ],
+        "hi": [
+          "Koi baat nahi, {{buyer_name}} ji!",
+          "Khushi hui madad karke, {{buyer_name}} ji!"
+        ],
+        "te": [
+          "Parvaledu {{buyer_name}} garu!",
+          "Santosham {{buyer_name}} garu!"
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "en": [
+          "Here are your order details: {{order_summary}}.",
+          "This is what we have for your order: {{order_summary}}."
+        ],
+        "hi": [
+          "Aapke order ki details: {{order_summary}}.",
+          "Yeh rahi order ki jaankari: {{order_summary}}."
+        ],
+        "te": [
+          "Mee order details andi: {{order_summary}}.",
+          "Mee order vivaralu: {{order_summary}}."
+        ]
+      }
+    ],
+    "order_ref": [
+      {
+        "en": [
+          "Your order number is {{order_ref}}.",
+          "It is {{order_ref}}. Please keep this order number handy."
+        ],
+        "hi": [
+          "Aapka order number {{order_ref}} hai.",
+          "Order number: {{order_ref}}."
+        ],
+        "te": [
+          "Mee order number {{order_ref}} andi.",
+          "Order number: {{order_ref}} andi."
+        ]
+      }
+    ],
+    "placed": [
+      {
+        "en": [
+          "You placed this order on {{order_date}}.",
+          "This order was placed on {{order_date}}."
+        ],
+        "hi": [
+          "Aapne yeh order {{order_date}} ko diya tha.",
+          "Yeh order {{order_date}} ka hai."
+        ],
+        "te": [
+          "Meeru ee order {{order_date}} na ichcharu andi.",
+          "Ee order {{order_date}} di andi."
+        ]
+      }
+    ],
+    "handover": [
+      {
+        "en": [
+          "Your order is set for {{handover}}.",
+          "You chose {{handover}} for this order."
+        ],
+        "hi": [
+          "Aapke order ke liye {{handover}} chuna gaya hai.",
+          "Is order mein {{handover}} hai."
+        ],
+        "te": [
+          "Mee order ki {{handover}} select ayi undi andi.",
+          "Ee order ki {{handover}} andi."
+        ]
+      }
+    ],
+    "tracking": [
+      {
+        "en": [
+          "Your tracking number is {{tracking_number}}.",
+          "You can track it with this number: {{tracking_number}}."
+        ],
+        "hi": [
+          "Aapka tracking number {{tracking_number}} hai.",
+          "Is number se track kar sakte hain: {{tracking_number}}."
+        ],
+        "te": [
+          "Mee tracking number {{tracking_number}} andi.",
+          "Ee number tho track cheyochu andi: {{tracking_number}}."
+        ]
+      }
+    ]
+  },
+  "felt": {
+    "happy": {
+      "en": "So happy for you! ",
+      "hi": "Bahut badhai! ",
+      "te": "Chala santosham andi! "
+    }
+  },
+  "greet": {
+    "en": "Hi {{buyer_name}}! ",
+    "hi": "Namaste {{buyer_name}} ji! ",
+    "te": "Namaskaram {{buyer_name}} garu! "
+  },
+  "items": {
+    "newprice": {
+      "en": [
+        "{{listing}} is {{detail}}.",
+        "For {{listing}}, it is {{detail}}."
+      ],
+      "hi": [
+        "{{listing}} ka price {{detail}} hai.",
+        "{{listing}}: {{detail}}."
+      ],
+      "te": [
+        "{{listing}} price {{detail}} andi.",
+        "{{listing}}: {{detail}} andi."
+      ]
+    },
+    "services": {
+      "en": [
+        "We do {{listing}}. It is {{detail}}.",
+        "{{listing}} is on our page, at {{detail}}."
+      ],
+      "hi": [
+        "Hum {{listing}} karte hain. Price: {{detail}}.",
+        "{{listing}} humare page par hai, {{detail}}."
+      ],
+      "te": [
+        "Memu {{listing}} chestam andi. Price: {{detail}}.",
+        "{{listing}} maa page lo undi andi, {{detail}}."
+      ]
+    },
+    "details": {
+      "en": [
+        "{{listing}}: {{detail}}.",
+        "About {{listing}}: {{detail}}."
+      ],
+      "hi": [
+        "{{listing}}: {{detail}}.",
+        "{{listing}} ke baare mein: {{detail}}."
+      ],
+      "te": [
+        "{{listing}}: {{detail}} andi.",
+        "{{listing}} gurinchi: {{detail}} andi."
+      ]
+    },
+    "lead_time": {
+      "en": [
+        "{{listing}} takes about {{detail}}.",
+        "Please plan about {{detail}} for {{listing}}."
+      ],
+      "hi": [
+        "{{listing}} mein lagbhag {{detail}} lagte hain.",
+        "Samay ki baat karein to {{listing}} mein kareeb {{detail}} lagte hain."
+      ],
+      "te": [
+        "{{listing}} ki daadaapu {{detail}} padutundi andi.",
+        "Time vishayaniki vaste, {{listing}} ki sumaaru {{detail}} andi."
+      ]
+    },
+    "servings": {
+      "en": [
+        "{{listing}} serves about {{detail}} people.",
+        "{{listing}} is good for about {{detail}} people."
+      ],
+      "hi": [
+        "{{listing}} lagbhag {{detail}} logon ke liye hai.",
+        "Kareeb {{detail}} log {{listing}} aaram se kha sakte hain."
+      ],
+      "te": [
+        "{{listing}} daadaapu {{detail}} mandiki saripotundi andi.",
+        "Sumaaru {{detail}} mandiki {{listing}} saripotundi andi."
+      ]
+    },
+    "eggless": {
+      "en": [
+        "{{listing}} is {{detail}}.",
+        "I checked, {{listing}} is {{detail}}."
+      ],
+      "hi": [
+        "{{listing}} {{detail}} hai.",
+        "Check kiya, {{listing}} {{detail}} hai."
+      ],
+      "te": [
+        "{{listing}} {{detail}} andi.",
+        "Check chesanu, {{listing}} {{detail}} andi."
+      ]
+    },
+    "lasts": {
+      "en": [
+        "{{listing}} stays good for {{detail}}.",
+        "You can count on about {{detail}} for {{listing}}."
+      ],
+      "hi": [
+        "{{listing}} {{detail}} tak accha rehta hai.",
+        "Aam taur par {{listing}} {{detail}} chalta hai."
+      ],
+      "te": [
+        "{{listing}} {{detail}} varaku baaguntundi andi.",
+        "Saadharanamga {{listing}} {{detail}} untundi andi."
+      ]
+    },
+    "material": {
+      "en": [
+        "{{listing}} is made with: {{detail}}.",
+        "The material for {{listing}} is: {{detail}}."
+      ],
+      "hi": [
+        "{{listing}} ka material: {{detail}}.",
+        "{{listing}} is material mein aata hai: {{detail}}."
+      ],
+      "te": [
+        "{{listing}} material: {{detail}} andi.",
+        "{{listing}} ee material tho vastundi: {{detail}}."
+      ]
+    },
+    "sizes": {
+      "en": [
+        "{{listing}} comes in: {{detail}}.",
+        "Sizes for {{listing}}: {{detail}}."
+      ],
+      "hi": [
+        "{{listing}} in sizes mein hai: {{detail}}.",
+        "{{listing}} ke sizes: {{detail}}."
+      ],
+      "te": [
+        "{{listing}} ee sizes lo undi: {{detail}}.",
+        "{{listing}} sizes: {{detail}} andi."
+      ]
+    },
+    "stock": {
+      "en": [
+        "{{listing}}: {{detail}}.",
+        "I checked, {{listing}}: {{detail}}."
+      ],
+      "hi": [
+        "{{listing}}: {{detail}}.",
+        "Check kiya, {{listing}}: {{detail}}."
+      ],
+      "te": [
+        "{{listing}}: {{detail}} andi.",
+        "Check chesanu, {{listing}}: {{detail}} andi."
+      ]
+    },
+    "own": {
+      "en": [
+        "{{listing}}, {{label}}: {{detail}}.",
+        "For {{listing}}, {{label}}: {{detail}}."
+      ],
+      "hi": [
+        "{{listing}}, {{label}}: {{detail}}."
+      ],
+      "te": [
+        "{{listing}}, {{label}}: {{detail}}."
+      ]
+    }
+  },
+  "words": {
+    "from": {
+      "en": "{{from}} onwards, the final price depends on what you need",
+      "hi": "{{from}} se shuru, final price kaam par depend karta hai",
+      "te": "{{from}} nundi modalu, final price pani batti untundi"
+    },
+    "more": {
+      "en": ", and {{more}} more for {{pick}}",
+      "hi": ", aur {{pick}} ke liye {{more}} extra",
+      "te": ", {{pick}} ki {{more}} extra"
+    },
+    "in_stock": {
+      "en": "in stock{{sizes}}",
+      "hi": "stock mein hai{{sizes}}",
+      "te": "stock lo undi{{sizes}}"
+    },
+    "sold_out": {
+      "en": "sold out right now",
+      "hi": "abhi sold out hai",
+      "te": "ippudu sold out"
+    },
+    "eggless": {
+      "en": "eggless",
+      "hi": "eggless",
+      "te": "eggless"
+    },
+    "with_egg": {
+      "en": "made with egg",
+      "hi": "egg ke saath bana",
+      "te": "egg tho chesindi"
+    },
+    "if_asked": {
+      "en": "made eggless if you ask",
+      "hi": "bolne par eggless banta",
+      "te": "adigithe eggless ga chestam"
+    },
+    "offer_one": {
+      "en": "We do {{listing}}. It is {{detail}}. Would you like to order it?",
+      "hi": "Hum {{listing}} karte hain. Price: {{detail}}. Kya aap order karna chahenge?",
+      "te": "Memu {{listing}} chestam andi. Price: {{detail}}. Order chestara?"
+    },
+    "offer_many": {
+      "en": "This is what we have: {{listing_all}}. Which one would you like?",
+      "hi": "Humare paas yeh hai: {{listing_all}}. Aapko kaunsa chahiye?",
+      "te": "Maa daggara ivi unnayi andi: {{listing_all}}. Meeku edi kavali?"
+    },
+    "all": {
+      "en": "This is what we have: {{listing_all}}.",
+      "hi": "Humare paas yeh hai: {{listing_all}}.",
+      "te": "Maa daggara ivi unnayi andi: {{listing_all}}."
+    },
+    "which": {
+      "en": "Which one do you mean: {{options}}?",
+      "hi": "Aapko kaunsa chahiye: {{options}}?",
+      "te": "Meeku edi kavali: {{options}}?"
+    },
+    "sold_out_price": {
+      "en": ", but it is sold out right now",
+      "hi": ", lekin abhi sold out hai",
+      "te": ", kani ippudu sold out andi"
+    }
+  },
+  "states": {
+    "pending_payment": {
+      "en": "waiting for the advance payment",
+      "hi": "advance payment ka wait kar raha hai",
+      "te": "advance payment kosam wait chestondi"
+    },
+    "confirmed": {
+      "en": "booked",
+      "hi": "book ho chuka hai",
+      "te": "book ayyindi"
+    },
+    "in_progress": {
+      "en": "being prepared",
+      "hi": "taiyar ho raha hai",
+      "te": "tayaru avutondi"
+    },
+    "ready": {
+      "en": "ready",
+      "hi": "ready hai",
+      "te": "ready ga undi"
+    },
+    "handed_over": {
+      "en": "handed over",
+      "hi": "aapko de diya gaya hai",
+      "te": "meeku ichchesam"
+    },
+    "cancelled": {
+      "en": "cancelled",
+      "hi": "cancel ho chuka hai",
+      "te": "cancel ayyindi"
+    },
+    "expired": {
+      "en": "expired without payment",
+      "hi": "payment na hone se band ho gaya hai",
+      "te": "payment raananduku close ayyindi"
+    }
+  },
+  "shop": {
+    "timings": {
+      "en": "We are open from {{opens}} to {{closes}}{{closed}}.",
+      "hi": "Hum {{opens}} se {{closes}} tak khule hain{{closed}}.",
+      "te": "Memu {{opens}} nundi {{closes}} varaku open andi{{closed}}."
+    },
+    "closed": {
+      "en": ", and closed on {{days}}",
+      "hi": ", {{days}} ko band rehta hai",
+      "te": ", {{days}} selavu"
+    },
+    "lead_time": {
+      "en": "Please order at least {{notice}} before you need it.",
+      "hi": "Please kam se kam {{notice}} pehle order kijiye.",
+      "te": "Dayachesi kanisam {{notice}} mundu order cheyandi."
+    },
+    "payment_methods": {
+      "en": "You pay by UPI on your order page: {{advance}} first, and the rest before you get it.",
+      "hi": "Payment UPI se order page par hota hai: pehle {{advance}}, baaki dene se pehle.",
+      "te": "Payment UPI lo order page lo cheyochu andi: mundu {{advance}}, migatadi teesukune mundu."
+    },
+    "booking": {
+      "en": "Choose what you like on our page, pick a day and pay the first part: {{link}}",
+      "hi": "Hamare page par pasand kijiye, din chuniye aur pehla part pay kijiye: {{link}}",
+      "te": "Maa page lo nachchindi choose chesi, roju select chesi, modati part pay cheyandi: {{link}}"
+    }
+  },
+  "handover": {
+    "pickup": "pickup from our shop",
+    "buyer_cab": "pickup by your own cab",
+    "courier": "courier"
+  }
+}

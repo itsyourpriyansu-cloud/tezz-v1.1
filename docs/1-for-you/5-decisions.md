@@ -27,6 +27,7 @@ What you have decided, in one place. A new decision gets a new line. Nothing is 
 | Nobody came: the owner of the shop decides each time | 31 Dec 2026 |
 | No cake order without a choice about egg, when the cake offers both | 31 Dec 2026 |
 | Two reminders, and a buyer may move a visit alone at most twice | 31 Dec 2026 |
+| Without the code at the door, only the owner can hand over. The order says so | 1 Jan 2027 |
 
 ## Messages and AI
 
@@ -37,6 +38,8 @@ What you have decided, in one place. A new decision gets a new line. Nothing is 
 | Messages are kept apart, with cheap copies in different places | 1 Jan 2027 |
 | Real shops get ready replies from the first day. Automatic replies are off until the seller turns them on | 31 Dec 2026 |
 | The helper is a cat, lion or dog, chosen and named by the seller | 1 Jan 2027 |
+| **Danger first, then the other AI work.** Ready replies are worked out when the talk is opened, and nothing is sent without a tap. How it is built was my choice ([0014](../2-system/decisions/0014-replies-when-the-talk-is-opened.md)) | 1 Jan 2027 |
+| **The page with all ready replies and the Excel file now, voice later.** How they are built was my choice ([0016](../2-system/decisions/0016-many-at-once.md)) | 1 Jan 2027 |
 
 ## Look
 
@@ -52,6 +55,7 @@ What you have decided, in one place. A new decision gets a new line. Nothing is 
 | **Automatic replies get a flow map like n8n**, on phone and laptop, one flow for each post, set up by one sentence to the helper | 1 Jan 2027 |
 | **Mark-3 may choose one of the seller's own approved answers and send it alone.** Never words the AI wrote | 1 Jan 2027 |
 | **Only the owner turns a flow on.** Shop helpers can prepare it and stop it | 1 Jan 2027 |
+| Own domain, offers and automatic replies are built one after another, with an Instagram that exists only in the tests | 1 Jan 2027 |
 
 ## Running it
 
@@ -61,8 +65,9 @@ What you have decided, in one place. A new decision gets a new line. Nothing is 
 | A copy of the database every few minutes, from the first real order | 31 Dec 2026 |
 | **This folder is for the real site only. No demo, no made-up shops** | 1 Jan 2027 |
 | **The app is written new, with the planned design, and a second agent keeps reviewing it** ([0013](../2-system/decisions/0013-fresh-code.md)) | 1 Jan 2027 |
+| **The GitHub project stays public until all the code is finished.** Then you make it private | 1 Jan 2027 |
 
-**What the last line changes:** the plans say that steps 0 to 11 use a pretend bank and pretend Meta. Here they may exist **only inside the tests**. The real site starts only with real keys, and the pipeline stops a version that still has demo parts in it. The old folder keeps the demo.
+**What "no demo" changes:** the plans say that steps 0 to 11 use a pretend bank and pretend Meta. Here they may exist **only inside the tests**. The real site starts only with real keys, and the pipeline stops a version that still has demo parts in it. The old folder keeps the demo.
 
 ## Still open
 
@@ -70,7 +75,8 @@ What you have decided, in one place. A new decision gets a new line. Nothing is 
 |---|---|
 | **Messages from WhatsApp, Instagram and Facebook may not train our shared AI. Meta forbids it.** Do you agree to the four allowed ways? [57, section 6](../2-system/plans/messages/57-message-storage-and-training.md#6-training-what-is-allowed) | Before anything is collected for training |
 | One name for each shop on both links, or two? **Built with one**, until you say otherwise. [56](../2-system/plans/platform/56-addresses-and-own-domains.md#1-the-short-answer) | The first real shop |
-| May Git start in this folder, only on your PC? Without it no version can be saved or released | Now |
+| A food licence has ended, and the seller types a new number. May the shop open at once (as it is now), or only after you have checked it? I suggest the check | The first real shop |
+| A buyer who wrote "I feel ill" deletes their data before the shop has read it. Now the message goes too. May it stay, without the name? I suggest yes, and a lawyer says if we may | The first real shop |
 | The way releases work, [decision 0009](../2-system/decisions/0009-release-pipeline.md) | The first release |
 | Sound for a new order: off at the start, or asked on the first day? [Notices, section 9](../4-design/15-notices-on-top.md#9-not-decided) | Step 5 |
 | How long old talks are kept. I suggest 12 months | Step 12 |

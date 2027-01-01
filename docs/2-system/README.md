@@ -1,6 +1,6 @@
 # The system
 
-**What is built today: [the app as it is built](architecture.md).** Two reviews tried to break it: [the first](review-1.md), [the second](review-2.md). This page shows the whole plan.
+**What is built today: [the app as it is built](architecture.md).** Two reviews tried to break it: [the first](review-1.md), [the second](review-2.md). What feels wrong when a person uses it: [the first walk by hand](hand-test-1.md). This page shows the whole plan.
 
 For whoever builds: you, me, another AI, or a developer later. The owner's view is in [1-for-you](../1-for-you/1-what-we-build.md).
 

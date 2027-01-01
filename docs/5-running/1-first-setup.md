@@ -9,6 +9,23 @@ flowchart LR
   A["A<br/>Your PC"] --> B["B<br/>GitHub"] --> C["C<br/>AWS"] --> D["D<br/>Domain"] --> E["E<br/>Keys"] --> F["F<br/>First release"] --> G["G<br/>Check all"]
 ```
 
+## The short road: a test with a few people you know
+
+For the first test you do **not** need Meta, Cashfree or a company. You need these six, in this order:
+
+| | Step | Who | Time |
+|---|---|---|---|
+| 1 | AWS on the paid plan, with the second sign-in step (C1, C2) | You | 15 minutes |
+| 2 | `thezeroapp.store` is yours, and you can change its records. **On 1 January 2027 this name was not switched on anywhere.** Buy it, or look in the place where you bought it | You | 10 minutes |
+| 3 | GitHub and the AWS template (B3, C4 to C6). `SecondPlace` = `no` for now, the small server is enough. If the memory alarm comes: [a larger server](4-alarms.md#a-larger-server), 5 minutes | You, with this page | 30 minutes |
+| 4 | The domain (D) | You | 10 minutes, then up to an hour of waiting |
+| 5 | The first release (F1) and your own way into the desk (F3) | You | 1 hour, mostly waiting |
+| 6 | One sign-in link for each tester (F3b) | You | 1 minute each |
+
+**What works then:** shop page, items, orders, talks on our own pages, UPI that the seller confirms, calendar, offers, Excel, the helper. **What does not:** Instagram, Facebook and WhatsApp, messages to phones, paying by card. A buyer orders without signing in. Signing in as a buyer needs a code, so saved items on two phones and "delete my data" wait for Meta.
+
+**Tell the testers** that it is a test, and take only orders you can also bake without the app.
+
 ## A. On your PC
 
 **A1.** Programs: Git, Node 24 and PostgreSQL 18.
@@ -95,6 +112,26 @@ Good: under **Actions**, "Tests" becomes green.
 
 **C3. You:** the second place first. In **Account**, turn on the region **Asia Pacific (Hyderabad)**. That can take some minutes. Then **CloudFormation**, region Hyderabad, **Create stack**, upload `ops/aws/second-place.yml`, name `thezeroapp-second`.
 
+**C3b. You:** look first if something of the older demo stands in the way. Open **CloudShell** (the small window sign at the top of the AWS page), region Mumbai. These three only look, they change nothing:
+
+```bash
+aws iam list-open-id-connect-providers
+```
+
+Good: an empty list. If a line ends with `token.actions.githubusercontent.com`, stop: the template would not go through, because AWS allows this one only once.
+
+```bash
+aws ec2 describe-images --region ap-south-1 --image-ids ami-01545e17d67f713fd --query "Images[0].[Name,OwnerId,State]" --output text
+```
+
+Good: a name with `ubuntu-noble-24.04-amd64-server`, then `099720109477` (the makers of Ubuntu), then `available`.
+
+```bash
+aws cloudformation list-stacks --region ap-south-1 --query "StackSummaries[?StackStatus!='DELETE_COMPLETE'].[StackName,StackStatus]" --output text
+```
+
+Good: no `thezeroapp` in it.
+
 **C4. You:** change to the region **Mumbai**. **Create stack**, upload `ops/aws/production.yml`, name exactly `thezeroapp`.
 
 | Field | What you type |
@@ -103,7 +140,7 @@ Good: under **Actions**, "Tests" becomes green.
 | Email | Where alarms go |
 | GitHubName | The name from B3 |
 | Budget | 30 (dollars a month) |
-| SecondPlace | `yes` |
+| SecondPlace | `yes`. On the short road `no`, and C3 waits |
 | WatchFromOutside | `no`, for now |
 | The rest | Leave it |
 
@@ -144,8 +181,19 @@ Good: the same address five times.
 | `KEY_LINKS`, `KEY_CODES`, `KEY_LOCKS` | Made by the server itself | **Write all three down once and keep them in a safe place.** Without them no buyer's link opens, and you cannot sign in to the desk |
 | `META_WHATSAPP_TOKEN`, `META_WHATSAPP_PHONE_ID` | Meta, your app, WhatsApp | Sign-in codes and alerts. **Without them nobody can sign in** |
 | `CODES_A_DAY`, `WHATSAPP_A_MONTH`, `WHATSAPP_A_MONTH_FOR_A_SHOP` | You, if the usual 500, 3,000 and 300 do not fit | The most that one day or month can cost. `CODES_A_DAY` counts for buyers, for sellers and for the team, each on its own |
+| `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | Meta, your app, Instagram | Connecting Instagram. Without them the sellers' page says that it is not ready |
+| `INSTAGRAM_HELLO` | A word of 16 letters or more that you make up | The same word goes into Meta's page for the news |
+| `META_APP_ID`, `META_APP_SECRET` | Meta, your app, Settings, Basic | Connecting Facebook and WhatsApp |
+| `META_FACEBOOK_LOGIN`, `META_WHATSAPP_LOGIN` | Meta, Facebook Login for Business, two configurations | The numbers of the two. One that is missing says "not ready yet" on the sellers' page |
 
-The keys for Cashfree and for Instagram come with the release that needs them.
+**At Meta:** return addresses `https://seller.thezeroapp.store/instagram`, `/facebook` and `/whatsapp`, news address `https://thezeroapp.store/api/meta` for all three, your word from `INSTAGRAM_HELLO`, and for deleting somebody `https://thezeroapp.store/api/meta/delete`. The news to tick:
+
+| For | Tick |
+|---|---|
+| Page | `messages`, `message_echoes`, `message_edits`, `feed` |
+| WhatsApp | `messages`, `smb_message_echoes`, `account_update` |
+
+The keys for Cashfree come with the release that needs them.
 
 A wrong name or a too short value stops the release, before anything is touched. A changed key counts from the next release.
 
@@ -177,6 +225,21 @@ sudo bash /opt/thezeroapp/current/ops/server/desk-person.sh +91XXXXXXXXXX act
 ```
 
 It shows a key once. Type it into an authenticator app. Then open `https://desk.thezeroapp.store`.
+
+**F3b.** As long as Meta has not approved us, no code can be sent. Then make a **sign-in link** for a tester you know, or for yourself at the desk. On the server:
+
+```bash
+sudo bash /opt/thezeroapp/current/ops/server/first-link.sh seller
+```
+
+It asks for the number, like `+919812345678`, and shows one link. Send it to that person alone: whoever has it can sign in as them. They open it and tap **Sign in**.
+
+| | |
+|---|---|
+| How long | It works once, for 24 hours |
+| Lost, used or too late | Make a new one. The older one ends by itself |
+| For the desk | `desk` in place of `seller`, and F3 first. The code from the authenticator app is still needed |
+| After signing in | A seller stays signed in for 90 days, the desk for 12 hours. Then a new link is needed |
 
 **F4. You:** CloudFormation, stack `thezeroapp`, **Update**, same template, `WatchFromOutside` = `yes`.
 

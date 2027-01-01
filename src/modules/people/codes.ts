@@ -10,7 +10,7 @@ import { codePrint, same } from '../../core/secret.ts'
 import { settings } from '../../core/settings.ts'
 import type { Side } from '../../http/route.ts'
 
-export type Purpose = 'sign_in' | 'updates'
+export type Purpose = 'sign_in' | 'updates' | 'delete'
 const TRIES = 5, MINUTES = 10
 
 /**

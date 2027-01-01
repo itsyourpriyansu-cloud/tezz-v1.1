@@ -1,6 +1,6 @@
 # Maps
 
-**40 sequences, sorted by thing.** Each map has the same form: when it starts and ends, which screens, the steps in order, and what happens if something goes wrong.
+**45 sequences, sorted by thing.** Each map has the same form: when it starts and ends, which screens, the steps in order, and what happens if something goes wrong.
 
 ## How they hang together
 
@@ -24,7 +24,7 @@ flowchart LR
 | [1.1](1-opening.md#11-open-a-shop) | Open a shop | A seller types their phone number | built before, new look in steps 8 and 12 |
 | [1.2](1-opening.md#12-a-food-shop-shows-its-licence) | A food shop shows its licence | The kind of shop is food | 10 |
 | [1.3](1-opening.md#13-add-an-item) | Add an item | Seller taps New item | 8 |
-| [1.4](1-opening.md#14-bring-many-items-from-excel) | Bring many items from Excel | Seller downloads their own file | built before |
+| [1.4](1-opening.md#14-bring-many-items-from-excel) | Bring many items from Excel | Seller downloads their own file | 8, built |
 | [1.5](1-opening.md#15-connect-instagram-or-whatsapp) | Connect Instagram or WhatsApp | Seller taps Connect | 12 with real Meta |
 | [1.6](1-opening.md#16-use-an-own-domain) | Use an own domain | The seller types their domain | 8 |
 | [1.7](1-opening.md#17-change-the-name-in-the-link) | Change the name in the link | The seller types a new name | 8 |
@@ -50,6 +50,8 @@ flowchart LR
 | [3.1](3-buying.md#31-choose-and-pay) | Choose and pay | A buyer opens an item | 8 and 9 |
 | [3.2](3-buying.md#32-ask-for-a-price) | Ask for a price | A buyer wants something that is not on the page | 8 |
 | [3.3](3-buying.md#33-an-offer-or-a-code) | An offer or a code | The seller turns an offer on | 11 |
+| [3.4](3-buying.md#34-save-an-item-and-sign-in) | Save an item, and sign in | A buyer taps the heart | built |
+| [3.5](3-buying.md#35-delete-my-data) | Delete my data | A buyer opens "Your data" | built |
 
 ### 4. Making and handing over
 
@@ -61,6 +63,7 @@ flowchart LR
 | [4.4](4-making.md#44-please-check-your-order) | Please check your order | Two days before, or one if the notice is short | 9 |
 | [4.5](4-making.md#45-ready-and-handed-over) | Ready, and handed over | The seller taps "Mark it ready" | 9 |
 | [4.6](4-making.md#46-courier-or-the-shop-brings-it) | Courier, or the shop brings it | The order does not get collected by the buyer | 8, bringing it in 13 |
+| [4.7](4-making.md#47-a-driver-collects-it) | A driver collects it | The buyer taps "Send it to my driver" | built |
 
 ### 5. Booking a visit
 

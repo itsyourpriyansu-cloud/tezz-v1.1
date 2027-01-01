@@ -32,10 +32,12 @@ export const pageOf = (l: Opened) => inShop(l.storeId, async db => {
   return {
     ref: o.ref, state: o.state, stage: stageOf(o), shop: { name: o.shop, handle: o.handle, whatsapp: o.whatsapp, kind: o.kind },
     phoneEnds: o.phone.slice(-4), proven: o.proven, updates: o.updates,
-    due: o.due_at, until: o.due_to, handover: o.handover, shipTo: o.ship_to, tracking: o.tracking, notes: o.notes, payUntil: o.state === 'pending_payment' ? o.pay_until : null,
-    items: await many(db, `select i.title, i.quantity, i.price_paise "pricePaise", i.answers, (select f.photos[1] from offering_variants v join offerings f on f.id = v.offering_id where v.id = i.variant_id) "photo" from order_items i where i.order_id = $1 order by i.title`, [l.id]),
-    money: { totalPaise: o.total_paise, advancePaise: o.advance_paise, courierPaise: o.courier_paise, paidPaise: o.paid_paise, cashPaise: o.cash_paise, leftPaise: left },
-    paymentBeingChecked: claimed, refunds: await refundsOf(db, l.id), cancelReason: o.cancel_reason,
+    due: o.due_at, until: o.due_to, since: o.state_at, handover: o.handover, shipTo: o.ship_to, tracking: o.tracking, notes: o.notes, payUntil: o.state === 'pending_payment' ? o.pay_until : null,
+    items: await many(db, `select i.title, i.quantity, i.price_paise "pricePaise", i.answers, i.answers ? $2 "hasWords", (select f.photos[1] from offering_variants v join offerings f on f.id = v.offering_id where v.id = i.variant_id) "photo" from order_items i where i.order_id = $1 order by i.title`, [l.id, kindOfShop(o.kind).questions.find(q => q.key === 'words')!.name]),
+    money: { totalPaise: o.total_paise, advancePaise: o.advance_paise, courierPaise: o.courier_paise, paidPaise: o.paid_paise, cashPaise: o.cash_paise, leftPaise: left,
+      savedPaise: o.saved_paise, offer: o.offer_name },
+    paymentBeingChecked: claimed, notFound: (await one(db, `select buyer_ref from payments where order_id = $1 and status in ('open', 'failed') and buyer_ref is not null order by claimed_at desc limit 1`, [l.id]))?.buyer_ref ?? null,
+    refunds: await refundsOf(db, l.id), cancelReason: o.cancel_reason,
     cancelRule: cancelRule(o.cancel_hours), freeUntil: o.state === 'confirmed' ? o.free_until : null,
     address: address ?? null, code: o.state === 'ready' && left === 0 && o.handover !== 'courier' ? pickupCode(l.id, o.code_key) : null,      // the buyer reads it out, the seller types it
     questions: {

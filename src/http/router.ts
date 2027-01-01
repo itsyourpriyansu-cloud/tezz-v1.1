@@ -1,20 +1,30 @@
 // All addresses of the app, and the one place that decides who may use them.
 import { AppError } from '../core/errors.ts'
 import { many, pool } from '../core/db.ts'
+import { routes as ai } from '../modules/ai/index.ts'
 import { routes as desk } from '../modules/desk/index.ts'
+import { routes as flows } from '../modules/flows/index.ts'
+import { routes as helper } from '../modules/helper/index.ts'
+import { routes as instagram } from '../modules/instagram/index.ts'
 import { routes as items } from '../modules/items/index.ts'
+import { routes as mine } from '../modules/mine/index.ts'
 import { routes as money } from '../modules/money/index.ts'
 import { routes as news } from '../modules/news/index.ts'
+import { routes as offers } from '../modules/offers/index.ts'
 import { routes as orders } from '../modules/orders/index.ts'
 import { cookieOf, routes as people, sessionOf } from '../modules/people/index.ts'
 import { routes as photos } from '../modules/photos/index.ts'
+import { routes as excel } from '../modules/excel/index.ts'
 import { routes as plan } from '../modules/plan/index.ts'
 import { routes as shops } from '../modules/shops/index.ts'
 import { routes as talks } from '../modules/talks/index.ts'
+import { routes as voice } from '../modules/voice/index.ts'
 import { may, type Right, type Role } from '../rules/rights.ts'
 import type { Ask, Member, Person, Route, Side } from './route.ts'
 
-export const routes: readonly Route[] = [...people, ...shops, ...items, ...photos, ...orders, ...plan, ...money, ...talks, ...news, ...desk]
+export const routes: readonly Route[] = [...people, ...shops, ...items, ...excel, ...photos, ...offers, ...orders, ...plan,
+  ...money, ...ai, ...talks, ...instagram, ...flows, ...news, ...mine, ...helper,
+  ...voice, ...desk]
 
 type Found = { route: Route; names: string[]; pattern: RegExp }
 const table = new Map<string, Found[]>()

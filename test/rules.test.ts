@@ -1,6 +1,9 @@
 // The pure rules, without a server and without a database.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
+// @ts-expect-error: a page has no types
+import { squaresOf as draw } from '../web/buyer/qr.js'
 import { lock, unlock } from '../src/core/secret.ts'
 import { addDays, clockOf, dayOf, moment, weekday } from '../src/core/time.ts'
 import { appCode, stepOf } from '../src/modules/people/app-code.ts'
@@ -10,6 +13,7 @@ import { NEWS, type News, templateOf } from '../src/rules/news.ts'
 import { type Work, whoWaits } from '../src/rules/who-waits.ts'
 import { dayFor, stepsOf } from '../src/rules/work-days.ts'
 
+const squaresOf = draw as (text: string) => (boolean | undefined)[][] | undefined
 const A = '2030-03-04', B = '2030-03-05', C = '2030-03-06', D = '2030-03-07'
 const work = (id: string, day: string, last: string, more: Partial<Work> = {}): Work => ({ id, order: id, step: 1, day, first: A, last, size: 2, fixed: false, started: false, ...more })
 
@@ -90,4 +94,10 @@ test('every alert fits what Meta takes: no blank too many, none at the start or 
     assert.ok(news.button && news.button.length <= 25, name)
     assert.equal(text.replace(/\{\{(\d)\}\}/g, (_, n) => facts[blanks[n - 1]!]), news.phone({ ...facts, ref: '' }), name)
   }
+})
+
+test('the code to scan: the same squares as another program draws for this link', () => {
+  const squares = squaresOf('upi://pay?pa=crumb%40okaxis&pn=Crumb%20Studio&am=600.00&cu=INR&tn=3U8NHTW')!.map(row => row.map(on => on ? 1 : 0).join('')).join('\n')
+  assert.equal(createHash('sha256').update(squares).digest('hex'), '2ac23c9682f3a44157d773906df44ba7ad2dc6fa556a040c19db7f45dd5a3305')
+  assert.equal(squaresOf('x'.repeat(1274)), undefined)        // too long: the page shows the UPI name alone
 })

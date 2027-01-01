@@ -1,11 +1,13 @@
 // Pieces that several pages use.
-import { html, icon } from './html.js'
+import { html, icon, pic } from './html.js'
 import { openSheet } from './app.js'
 import { sendPhoto } from './net.js'
 import { addDays, day, dayKey, month, today } from './words.js'
 
-export const top = (title, { back, right, under } = {}) => html`<header class="head">
-  ${back === undefined ? '' : back === true ? html`<button type="button" class="round" data-do="back" aria-label="Back">${icon('arrow-left')}</button>` : html`<a class="round" href="${back}" aria-label="Back">${icon('arrow-left')}</a>`}
+const arrow = from => html`${icon('arrow-left')}${icon('caret-left')}<span>${from}</span>`
+/** `from`: the name of the page behind "back". On a phone there is only an arrow, on a wider screen the name stands over the title. */
+export const top = (title, { back, right, under, from = 'Back' } = {}) => html`<header class="head ${back === undefined ? '' : 'inner'}">
+  ${back === undefined ? '' : back === true ? html`<button type="button" class="round back" data-do="back">${arrow(from)}</button>` : html`<a class="round back" href="${back}">${arrow(from)}</a>`}
   <div><h1>${title}</h1>${under && html`<p class="small soft">${under}</p>`}</div>${right}</header>`
 export const main = (words, extra = {}) => html`<button type="button" class="go ${extra.colour ?? ''}" data-do="${extra.do ?? ''}" ${extra.off ? html`disabled` : ''}>
   <span>${extra.icon && icon(extra.icon)}<b>${words}</b></span></button>`
@@ -13,6 +15,16 @@ export const main = (words, extra = {}) => html`<button type="button" class="go 
 export const send = (words, { colour = '', off = false } = {}) => html`<button class="go ${colour}" ${off ? html`disabled` : ''}><span><b>${words}</b></span></button>`
 export const note = (kind, words, sign = { needs: 'warning', stop: 'warning', money: 'check-circle' }[kind] ?? 'check-circle') => html`<div class="note ${kind}">${icon(sign)}<p>${words}</p></div>`
 export const pill = (kind, words, sign) => html`<span class="pill ${kind}">${sign && icon(sign)}${words}</span>`
+/** The round sign at the start of a row. Without a kind it is grey. */
+export const sign = (kind, name) => html`<span class="sign ${kind ?? ''}">${icon(name)}</span>`
+/** The first letter of a person or a shop. The same name always has the same colour. */
+export const letter = (name, kind = ['tap', 'buyer', 'needs', 'money'][[...name ?? ''].reduce((n, c) => n + c.codePointAt(0), 0) % 4]) => html`<span class="sign letter ${kind}" aria-hidden="true">${[...(name ?? '?').trim()][0]?.toUpperCase() ?? '?'}</span>`
+const curve = html`<svg viewBox="0 0 38 24" aria-hidden="true"><path d="M0 0C12 0 14 6 18 13C22 21 28 24 38 24H0Z"/></svg>`
+/** The one most important card of a page: a folder with its picture in the notch. `tab` is the label on the paper behind. At most one on a page. */
+export const folder = ({ kind = 'info', picture, tab }, inside) => html`<section class="folder ${kind}"><div class="notch"><i></i>${curve}${pic(picture)}${curve}<i></i></div>
+  <div class="papers"><p class="paper third"></p><p class="paper">${tab}</p><div class="sheet">${inside}</div></div></section>`
+/** Grey shapes while a page loads: their heights. */
+export const bones = (...high) => html`<div class="bones" role="status"><span class="unseen">Opening</span>${high.map(h => html`<i class="h-${h}"></i>`)}</div>`
 export const stars = n => html`<span class="stars" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => html`<span class="${i <= Math.round(n) ? '' : 'off'}">${icon('star-fill')}</span>`)}</span>`
 export const field = (name, words, { value = '', type = 'text', hint, more = '', long, most = 200, must } = {}) => html`<label class="field">
   <span>${words}${must === false ? html` <small>if you want</small>` : ''}</span>
@@ -23,7 +35,7 @@ export const choose = (name, words, picks, now, { redraw } = {}) => html`<fields
   <input type="radio" name="${name}" value="${value}" ${String(value) === String(now) ? html`checked` : ''} ${off ? html`disabled` : ''} ${redraw ? html`data-redraw data-change="${redraw}"` : ''}>${label}</label>`)}</div><span class="why" role="alert"></span></fieldset>`
 
 const first = d => `${d.slice(0, 7)}-01`
-const weekday = d => (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7        // Monday first
+export const weekday = d => (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7        // Monday first
 /** A month of days. `info(day)` gives { off, words, full, label }. The arrows ask for `data-do="${move}"`, and a day for `data-do="${tap}"`. */
 export function monthOf(shown, { chosen, info, tap = 'day', move = 'month', from = first(today()) }) {
   const start = first(shown), begin = addDays(start, -weekday(start)), days = Array.from({ length: 42 }, (_, i) => addDays(begin, i)), last = days.findLastIndex(d => first(d) === start)

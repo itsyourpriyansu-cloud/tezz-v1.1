@@ -1,149 +1,141 @@
 // One order behind its private link: what comes next, paying, and every question between buyer and shop.
-import { html, icon, pic } from '../shared/html.js'
-import { listen, openSheet, tell } from '../shared/app.js'
-import { get, post } from '../shared/net.js'
-import { choose, copy, field, note, photoPicker, photoTaps, send, stars, sure, top } from '../shared/pieces.js'
-import { asked, clockHour, day, dayKey, hours, rupees, when } from '../shared/words.js'
-import { payCard, refField } from './pay.js'
+import { html, icon } from '../shared/html.js'
+import { listen, tell } from '../shared/app.js'
+import { del, get, post } from '../shared/net.js'
+import { copy, field, folder, stars } from '../shared/pieces.js'
+import { day, hour, hours, onDay, rupees, today, when, within } from '../shared/words.js'
+import { shareDriver } from './driver.js'
+import { act, askUpdates, cancelSheet, changeSheet, designNo } from './order-do.js'
+import { answer, answersOf, api, changes, driverRow, getsIt, help, money, path, row, sameHour, shopHours, updates, wentTo, where, wordsOf, yours } from './order-parts.js'
+import { foot, line, told, titled, way } from './parts.js'
+import { isPaying, payPage } from './pay.js'
+import { rowOfOrder } from './kept.js'
+import { keepLink, shopOf } from './store.js'
 
-const at = c => `/api/o/${c.params.link}`
-/** Sends one thing and shows the order as it is then. */
-const act = (path, body) => async c => { c.data.order = await post(`${at(c)}/${path}`, typeof body === 'function' ? body(c) : body) }
-const STEPS = [['confirmed', 'Booked'], ['in_progress', 'Being made'], ['ready', 'Ready'], ['handed_over', 'With you']]
-
-function steps(o) {
-  const now = STEPS.findIndex(([s]) => s === o.state)
-  return now < 0 ? '' : html`<ol class="steps">${STEPS.map(([, words], i) => html`<li class="${i < now ? 'past' : i === now ? 'now' : ''}" ${i === now ? html`aria-current="step"` : ''}>${i === now && i < 3 ? o.stage : words}</li>`)}</ol>`
-}
-/** The one most important thing, in the folder. */
-function news(o, c) {
-  const fold = (kind, picture, label, title, rest) => html`<section class="fold ${kind}"><p class="tab">${label}</p>
-    <div class="top"><div class="row">${pic(picture)}<div class="grow"><h2>${title}</h2></div></div>${rest}</div></section>`
-  const q = o.questions
-  if (o.state === 'pending_payment') return payCard(o, c)
-  if (o.state === 'expired' && o.paymentBeingChecked) return fold('tap', 'clock', 'Being checked', `${o.shop.name} looks for your payment`, html`<p>A person looks, so it can take a while. If the day is still free, it is yours. Otherwise the money comes back to you. Please do not pay again.</p>`)
-  if (o.state === 'expired') return fold('', 'clock', 'This order is over', 'It was not paid in time', html`<p>The day is free for others again.</p>${o.can.claim && html`<form class="stack" data-do="paid"><p>Have you paid already? Then tell us. If the day is still free, it is yours, and otherwise the money comes back to you.</p>
-      ${refField()}${send('I have paid')}</form>`}<a class="go" href="/${o.shop.handle}"><span><b>Order again</b></span></a>`)
-  if (o.state === 'cancelled') return fold('stop', 'receipt', 'Cancelled', 'This order is cancelled', o.cancelReason && html`<p>${o.cancelReason}</p>`)
-  if (q.date) return fold('needs', 'calendar', `${o.shop.name} asks you`, `${day(q.date.due, { near: false })} instead?`, html`<p>${o.handover === 'courier' ? '' : `At ${hours(q.date.due, q.date.until)}. `}${q.date.reason ?? ''}</p>
-    <p class="small soft">You decide. If you say no, or nothing, it stays ${when(o)}. Please answer before ${hours(q.date.endsAt, q.date.endsAt)} on ${day(q.date.endsAt)}.</p>
-    <div class="both"><button type="button" class="quiet" data-do="dateYes" data-id="${q.date.id}">Yes, that is fine</button>
-      <button type="button" class="quiet" data-do="dateNo" data-id="${q.date.id}">No, keep my day</button></div>
-    ${q.date.canCancel && html`<button type="button" class="quiet stop" data-do="dateCancel" data-id="${q.date.id}">Cancel, and all my money back</button>`}`)
-  if (q.price) return fold('needs', 'tag', `${o.shop.name} asks you`, `A new price: ${rupees(q.price.totalPaise)}`, html`<p>${q.price.reason}</p>
-    <p class="small soft">Until now it is ${rupees(o.money.totalPaise)}. It only changes if you say yes.</p>
-    <div class="both"><button type="button" class="quiet" data-do="priceYes" data-id="${q.price.id}">Yes, ${rupees(q.price.totalPaise)}</button>
-      <button type="button" class="quiet" data-do="priceNo" data-id="${q.price.id}">No</button></div>`)
-  if (q.design) return fold('needs', 'envelope', 'Your design is here', 'Is this right?', html`<img class="photo" src="${at(c)}/photos/${q.design.photo}" alt="The design">
-    <p>${q.design.words}</p><p class="small soft">${o.shop.name} starts only after your yes.</p>
-    <div class="both"><button type="button" class="quiet" data-do="designYes" data-id="${q.design.id}">Yes, make it</button>
-      <button type="button" class="quiet" data-do="designNo" data-id="${q.design.id}">Change something</button></div>`)
-  if (o.code) return fold('buyer', 'gift', 'Ready', 'Your order is ready', html`<p>Say this code when you collect it. ${o.handover === 'buyer_cab' ? 'Your driver needs it too.' : ''}</p>
-    <p class="pass">${o.code}</p>`)
-  if (o.state === 'handed_over') return fold('money', 'gift-open', o.stage, o.handover === 'courier' ? 'Your parcel is on its way' : 'We hope you love it', html`${o.tracking && html`<p>Parcel number <b>${o.tracking}</b></p>`}`)
-  if (o.can.check) return fold('needs', 'bell', 'One last look', 'Is everything right?', html`<p>Please read the words and the day below once more.</p>
-    <button type="button" class="go green" data-do="allRight"><span><b>All right</b></span></button>`)
-  return fold('tap', 'calendar', 'Booked', when(o), o.state === 'ready' && o.money.leftPaise > 0 ? html`<p>It is ready. Please pay the rest, then you get the code to collect it.</p>` : html`<p>${o.shop.name} has it in their plan.</p>`)
-}
-const CHANGED = { words: 'New words', hour: 'Another time', other: 'Your wish' }, ANSWERED = { asked: 'waiting for the shop', yes: 'agreed', no: 'not possible', ended: 'over' }
+const weekday = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Asia/Kolkata' }), long = d => day(d, { near: false })
 const BACK = {
   cancelled: 'because the order was cancelled', too_late: 'because it came too late', other_amount: 'because it was another amount', paid_twice: 'because it was paid twice',
   not_collected: 'because it was not collected', part: 'as agreed with the shop',
 }
+const back = o => way(o.shop.name, `/${o.shop.handle}`)
+const wide = (o, left, right, { mist = false, feet = '' } = {}) => html`<div class="page ${mist ? 'mist' : ''} ${feet ? 'has-foot' : ''}"><div class="two"><div>${back(o)}${left}</div><aside>${right}${feet}</aside></div></div>`
+const write = o => html`<button type="button" class="plain middle" data-do="chat">Write to ${o.shop.name}</button>`
+/** Money that went back while the order goes on. */
+const refunds = o => o.refunds.map(r => told(r.status === 'failed' ? 'needs' : 'money', 'arrow-u-up-left', '', `${rupees(r.paise)} ${r.status === 'sent' ? `went back to you ${onDay(r.sentAt)}` : 'is going back to you'}${BACK[r.why] ? `, ${BACK[r.why]}` : ''}.${r.status === 'sent' ? ' Your bank may need some days to show it.' : ''}`))
+const beingChecked = o => o.paymentBeingChecked && told('tap', 'clock-fill', '', `${o.shop.name} is looking for your payment in the bank app. Please do not pay again.`)
+const side = (c, s) => html`${yours(c, s)}${changes(c.data.order)}${updates(c.data.order)}${help(c, s)}`
+
+const askedDate = (c, o, s) => {
+  const q = o.questions.date, [dayName, oldName] = [weekday(q.due), weekday(o.due)], courier = o.handover === 'courier', same = dayName === oldName
+  return wide(o, html`${folder({ kind: 'needs', picture: 'calendar', tab: `${o.shop.name} asks` }, html`<h1>Can it be ${dayName}, ${long(q.due).split('\u00a0').slice(1).join('\u00a0')}?</h1>${!courier && html`<p>${hours(q.due, q.until)}${sameHour(o, q) ? ', the same hour' : ''}.</p>`}`)}
+      <section class="card"><dl class="sum">${line('Now', when(o), 'total')}${line('Asked for', when({ ...o, due: q.due, until: q.until }), 'small')}</dl>${q.reason && html`<hr><p class="small soft">Why</p><p>"${q.reason}"</p>`}</section>
+      <div class="both">${answer('money', 'check-circle-fill', same ? 'Yes, that day' : `Yes, ${dayName}`, 'dateYes', q.id)}${q.canCancel ? answer('stop', 'x-circle-fill', 'No, cancel it', 'dateCancel', q.id) : answer('tap', 'arrow-u-up-left', same ? 'No, keep mine' : `No, keep ${oldName}`, 'dateNo', q.id)}</div>
+      ${q.canCancel && html`<button type="button" class="plain middle" data-do="dateNo" data-id="${q.id}">No, keep ${same ? 'my day' : oldName}</button>`}${write(o)}`,
+  html`${told('money', 'shield-check-fill', '', `${q.canCancel && o.money.paidPaise > 0 ? `If you cancel it, all ${rupees(o.money.paidPaise)} goes back to you. ` : ''}If you do not answer, ${same ? 'your day' : oldName} stays. This question ends ${within(day(q.endsAt))} at ${hour(q.endsAt)}.`)}${yours(c, s)}`)
+}
+const askedPrice = (c, o, s) => {
+  const q = o.questions.price, paid = o.money.paidPaise + o.money.cashPaise
+  return wide(o, html`${folder({ kind: 'needs', picture: 'tag', tab: `${o.shop.name} asks` }, html`<h1>A new price: ${rupees(q.totalPaise)}</h1><p>Until now it is ${rupees(o.money.totalPaise)}.</p>`)}
+      <section class="card"><dl class="sum">${line('New price', rupees(q.totalPaise), 'total')}${line('Already paid', rupees(paid), 'small')}${line('When it is ready', rupees(Math.max(0, q.totalPaise - paid)), 'small')}${line('Day', `Still ${within(when(o))}`, 'small')}</dl>${q.reason && html`<hr><p class="small soft">Why</p><p>"${q.reason}"</p>`}</section>
+      ${told('needs', 'tag-fill', '', 'Nothing changes until you say yes.')}
+      <div class="both">${answer('money', 'check-circle-fill', `Yes, ${rupees(q.totalPaise)}`, 'priceYes', q.id)}${answer('tap', 'arrow-u-up-left', `No, keep ${rupees(o.money.totalPaise)}`, 'priceNo', q.id)}</div>${write(o)}`, yours(c, s))
+}
+/** One last look at the words, before the work begins. */
+const check = (c, o, s) => {
+  const words = wordsOf(o, s), photo = o.items.find(i => i.photo)?.photo, said = c.ui.checked
+  return html`<div class="page has-foot"><div class="two"><div>${back(o)}${titled(said ? 'All right, we make it like this' : 'Please check your order', `${o.shop.name} starts soon`)}
+      ${words.length > 0 && html`<section class="card exactly"><p class="small soft">The words on it, letter by letter</p>${words.map(w => html`<p class="large">${w}</p>`)}</section>`}
+      <section class="card"><dl class="sum small">${line('Day', long(o.due))}${o.handover !== 'courier' && line('Time', hours(o.due, o.until))}
+        ${words.length || o.items.length > 1 ? '' : line('Item', o.items[0]?.title)}
+          ${answersOf(o, s, false).map(([k, v]) => line(k.replace(/\?$/, ''), v))}${line('You get it', getsIt(o, s))}</dl></section>
+      ${photo && html`<img class="photo wide-photo" src="/api/photos/${photo}" alt="">`}</div>
+    <aside>${said ? told('money', 'check-circle-fill', '', `You said "All right" today at ${hour(said)}. ${o.shop.name} has it.`) : told('tap', 'clock-fill', '', 'No answer? Then we make it as written here.')}
+      ${said ? html`<button type="button" class="quiet" data-do="seen">See my order</button>` : html`<div class="foot"><div class="stack close-by"><button type="button" class="go" data-do="allRight"><span><b>All right</b></span></button><button type="button" class="quiet" data-do="change">Change something</button></div></div>`}</aside></div></div>`
+}
+const booked = (c, o, s) => {
+  const d = o.questions.design, next = !o.updates && !c.ui.checked && !o.story?.some(x => x.kind === 'checked') && new Date(o.due) - Date.now() > 2 * 86_400_000
+  return wide(o, html`${d ? html`<section class="card"><h2>Is it right like this?</h2><img class="photo wide-photo" src="${api(c)}/photos/${d.photo}" alt="The design">${d.words && html`<p>${d.words}</p>`}<p class="small soft">${o.shop.name} starts after your yes. Cancelling stays free until then.</p>
+      <div class="both">${answer('money', 'check-circle-fill', 'Yes, make it', 'designYes', d.id)}${answer('tap', 'arrow-u-up-left', 'Change it', 'designNo', d.id)}</div></section>`
+    : folder({ kind: 'buyer', picture: 'gift', tab: 'You are booked' }, html`<h1>${when(o)}</h1><p>${o.shop.name} makes your order.</p>`)}
+    ${beingChecked(o)}${refunds(o)}${where(c, s)}${o.handover === 'buyer_cab' && driverRow(o)}
+    ${o.updates ? told('tap', 'bell-fill', '', 'We remind you two days before. You read the words once more then.') : next && told('tap', 'bell-fill', '', 'Look here again two days before. You read the words once more then.')}`, side(c, s), { mist: true })
+}
+/** Where it is now, step after step. */
+const steps = o => {
+  const on = state => wentTo(o, state), last = o.handover === 'courier' ? 'Sent' : 'Collected', all = [['confirmed', 'Booked'], ['in_progress', 'Being made'],
+    ['ready', o.handover === 'courier' ? 'Packed' : 'Ready'], ['handed_over', last]].filter(([state]) => state !== 'in_progress' || on(state) || o.state === 'confirmed')
+  const now = all.findIndex(([state]) => state === o.state), end = o.state === 'handed_over'
+  return html`<section class="card">${path(all.map(([state, title], i) => [i < now || end ? 'done' : i === now ? 'now' : 'later', i === now && !end ? o.stage : title, on(state) ? `${i === now && !end ? 'Since ' : ''}${long(on(state))}${state === 'handed_over' ? `, ${hour(on(state))}` : ''}` : state === 'ready' ? `For ${when(o)}` : '']))}</section>`
+}
+const made = (c, o, s) => wide(o, html`${folder({ kind: 'info', picture: 'gift', tab: o.stage }, html`<h1>On time for ${long(o.due)}</h1><p>${o.handover === 'courier' ? 'Then it goes to the courier' : `${hours(o.due, o.until)}${s?.area ?? s?.city ? `, ${s.area ?? s.city}` : ''}`}. Nothing to do now.</p>`)}
+  ${beingChecked(o)}${refunds(o)}${steps(o)}${o.handover === 'buyer_cab' && where(c, s)}`, side(c, s))
+
+const ready = (c, o, s) => {
+  const photo = o.story?.findLast(x => x.kind === 'photo' && x.photo)?.photo, courier = o.handover === 'courier', left = o.money.leftPaise > 0
+  const late = o.code && new Date(o.until) < Date.now(), closes = s?.dayNow?.closes ?? s?.closes
+  if (o.code) return wide(o, html`${late && told('needs', 'clock-fill', long(o.due) === long(today()) && closes ? `Your order is waiting until ${hour(`${today()}T${closes}:00+05:30`)}` : 'Your order is still waiting', 'After that the shop decides what happens with your money.')}
+      ${folder({ kind: 'buyer', picture: 'key', tab: 'Your code. Say it when you collect' }, html`<h1 class="code">${[...o.code].join(' ')}</h1><p>Not even the shop can see it.</p>`)}${refunds(o)}${where(c, s, true)}${driverRow(o)}`, side(c, s))
+  return wide(o, html`${photo && html`<img class="photo made" src="${api(c)}/photos/${photo}" alt="Your order, ready">`}${folder({ kind: 'buyer', picture: 'ribbon', tab: courier ? 'It is packed' : 'It is ready' }, html`<h2>${courier ? `It leaves on ${long(o.due)}` : `Collect it ${within(when(o))}`}</h2>`)}
+    ${beingChecked(o)}${refunds(o)}`,
+  html`<section class="card">${money(o, c, left ? courier ? 'It goes to the courier after this.' : 'You get your pickup code after this.' : courier ? 'Nothing left to pay.' : 'Nothing left to pay. Your pickup code is ready.')}</section>
+    ${where(c, s)}${changes(o)}${updates(o)}${help(c, s)}`, { mist: true, feet: o.can.pay && left ? foot(html`<button type="button" class="go" data-do="bill"><span><b>Pay the rest, ${rupees(o.money.leftPaise)}</b></span></button>`) : '' })
+}
+const PRAISE = ['On time', 'Well packed', 'Looks like the photo']
+const again = (o, s) => { const item = s?.items.find(i => i.title === o.items[0]?.title.split(', ')[0]); return html`<a class="plain-line" href="/${o.shop.handle}${item ? `/item/${item.id}` : ''}">${folder({ kind: 'buyer', picture: 'star' }, html`<h2>Order it again</h2><p>The same once more, new words and day.</p>`)}</a>` }
+const wrong = (c, o) => o.can.report && html`<section class="card list">${row('stop', 'warning-circle-fill', 'Something is wrong', 'Tell the shop within 24 hours', `/o/${c.params.link}/wrong`)}</section>`
+/** In their hands, or with the courier. */
+const given = (c, o, s) => {
+  const courier = o.handover === 'courier', at = wentTo(o, 'handed_over') ?? o.since, name = o.items[0]?.title ?? 'Your order'
+  if (courier && !c.ui.how && !o.review) return wide(o, html`${folder({ kind: 'info', picture: 'parcel', tab: 'On its way' }, html`<h1>Left the shop on ${long(at)}</h1><p>The courier decides the day it arrives.</p>`)}${refunds(o)}
+      ${o.tracking && html`<section class="card"><dl class="sum small">${line('Parcel number', o.tracking)}</dl><button type="button" class="quiet" data-do="copyNumber">Copy the number</button></section>`}${steps(o)}`,
+  html`${yours(c, s)}${o.can.review && html`<section class="card list">${row('needs', 'star-fill', 'How was it?', 'When it is with you', 'how')}</section>`}${help(c, s)}`)
+  const picked = c.ui.praise ?? [], choices = [...wordsOf(o, s).length ? ['Exact words'] : [], ...PRAISE]
+  const stand = html`${refunds(o)}${again(o, s)}${c.ui.see ? html`${yours(c, s)}${help(c, s)}` : html`${wrong(c, o)}<button type="button" class="plain middle" data-do="see">See my order</button>`}`
+  const note = told('money', 'check-circle-fill', '', courier ? `Left the shop on ${long(at)}.` : `Collected ${within(day(at))} at ${hour(at)}. Enjoy it.`)
+  if (!o.can.review) return html`<div class="page narrow mist">${back(o)}${titled(o.review ? 'Thank you' : 'We hope you love it', o.review && `${o.shop.name} reads this`)}${o.review ? '' : note}
+      ${o.review && html`<section class="card">${stars(o.review.stars)}${o.review.words && html`<p>${o.review.words}</p>`}<p class="small soft">Shown in the shop with your first name.</p>${o.review.reply && html`<hr><p class="small"><b>${o.shop.name}:</b> ${o.review.reply}</p>`}</section>`}${stand}</div>`
+  return html`<form class="page narrow mist ${c.ui.stars ? 'has-foot' : ''}" data-do="review">${back(o)}${titled('How was it?', `${name}, for ${long(o.due)}`)}${note}
+      <section class="card how"><div class="stars" role="group" aria-label="Stars">${[1, 2, 3, 4, 5].map(n => html`<button type="button" data-do="star" data-n="${n}" aria-label="${n} of 5 stars" aria-pressed="${String(n === c.ui.stars)}" class="${n <= (c.ui.stars ?? 0) ? '' : 'off'}">${icon(n <= (c.ui.stars ?? 0) ? 'star-fill' : 'star')}</button>`)}</div>
+        ${c.ui.stars && html`<div class="wrap">${choices.map(p => html`<button type="button" class="chip buyer" data-do="praise" data-say="${p}" aria-pressed="${String(picked.includes(p))}">${p}</button>`)}</div><label class="field"><span class="unseen">Say more, if you like</span><textarea name="words" maxlength="900" placeholder="Say more, if you like"></textarea><span class="why" role="alert"></span></label>`}</section>
+      ${stand}${c.ui.stars && foot(html`<button class="go"><span><b>Send</b></span></button>`)}</form>`
+}
+const cancelled = (c, o, s) => {
+  const r = o.refunds.at(-1), all = o.refunds.reduce((n, x) => n + x.paise, 0), home = o.refunds.length > 0 && o.refunds.every(x => x.status === 'sent')
+  return html`<div class="page narrow">${back(o)}${titled(home ? `${rupees(all)} is back` : 'Cancelled')}
+    ${path([['done', 'Cancelled', `${long(o.since)}, ${hour(o.since)}`], ...!r ? [] : home ? [['done', `${rupees(all)} returned to you`, long(r.sentAt)]] : [['now', `${rupees(all)} is on its way back`, 'To the same account'], ['later', 'In your bank', 'May take a few days']]])}
+    ${o.cancelReason && html`<p class="small soft">${o.cancelReason}</p>`}<a class="quiet" href="/${o.shop.handle}">Look around ${o.shop.name}</a>${c.ui.see ? yours(c, s) : html`<button type="button" class="plain middle" data-do="see">See the order</button>`}</div>`
+}
+function view(c) {
+  const { order: o, shop: s } = c.data, q = o.questions
+  if (o.state === 'cancelled') return cancelled(c, o, s)
+  if (isPaying(o, c)) return payPage(c, s)
+  if (o.state === 'handed_over') return given(c, o, s)
+  if (q.date) return askedDate(c, o, s)
+  if (q.price) return askedPrice(c, o, s)
+  if (!q.design && (o.can.check || c.ui.checked) && !c.ui.seen) return check(c, o, s)
+  return o.state === 'ready' ? ready(c, o, s) : o.state === 'in_progress' ? made(c, o, s) : booked(c, o, s)
+}
 
 export default {
   title: c => c.data?.order ? `Order ${c.data.order.ref}` : 'Your order',
-  load: async c => ({ order: await get(at(c)) }),
-  live: (c, again) => listen(`kind=order&link=${c.params.link}`, again),
-  view(c) {
-    const o = c.data.order, m = o.money, live = ['confirmed', 'in_progress', 'ready'].includes(o.state)
-    return html`<div class="page">${top(o.shop.name, { back: `/${o.shop.handle}`, under: `Order ${o.ref}`, right: html`<button type="button" class="round" data-do="chat" aria-label="Write to ${o.shop.name}">${icon('chat-text')}</button>` })}
-      ${news(o, c)}${live && steps(o)}
-      ${live && m.leftPaise > 0 && payCard(o, c)}
-      ${o.refunds.map(r => note(r.status === 'failed' ? 'needs' : 'money', `${rupees(r.paise)} ${r.status === 'sent' ? `went back to you on ${day(r.sentAt)}` : 'is going back to you'}, ${BACK[r.why] ?? ''}.${r.status === 'sent' ? ' Your bank may need some days to show it.' : ''}`))}
-      ${o.can.review && html`<form class="card" data-do="review"><h2>How was it?</h2>
-        <div class="stars" role="group" aria-label="Stars">${[1, 2, 3, 4, 5].map(n => html`<button type="button" class="${n <= (c.ui.stars ?? 0) ? '' : 'off'}" data-do="star" data-n="${n}" aria-label="${n} stars" aria-pressed="${String(n === c.ui.stars)}">${icon('star-fill')}</button>`)}</div>
-        ${c.ui.stars && html`${field('words', 'Tell others', { long: true, most: 1000, must: false })}${send('Send')}`}</form>`}
-      ${o.review && html`<section class="card">${stars(o.review.stars)}<p>${o.review.words}</p>${o.review.reply && html`<p class="small soft"><b>${o.shop.name}:</b> ${o.review.reply}</p>`}</section>`}
-      <section class="card"><h2>What you ordered</h2><ul class="list">${o.items.map(i => html`<li class="line">${i.photo && html`<img class="photo small" src="/api/photos/${i.photo}?small" alt="">`}<div class="grow"><b>${i.title}${i.quantity > 1 ? ` × ${i.quantity}` : ''}</b>
-        ${Object.entries(i.answers).map(([k, v]) => html`<small>${asked(k)} <b>${v}</b></small>`)}</div>
-          <span class="number">${rupees(i.pricePaise * i.quantity)}</span></li>`)}</ul>${o.notes && html`<p class="small"><b>Your note:</b> ${o.notes}</p>`}</section>
-      <section class="card"><h2>${o.handover === 'courier' ? 'Where it goes' : 'When and where'}</h2><p><b>${when(o)}</b></p>
-        ${o.handover === 'courier' ? html`<p>${o.shipTo.name}, ${o.shipTo.address}, ${o.shipTo.city} ${o.shipTo.pincode}</p>` : o.address ? html`<p>${o.address.address}</p>${o.address.note && html`<p class="small soft">${o.address.note}</p>`}
-          ${o.address.map && html`<a class="quiet" href="${o.address.map}" target="_blank" rel="noopener">${icon('map-pin')}Open the map</a>`}` : html`<p class="small soft">You see the address as soon as the first payment is there.</p>`}</section>
-      <section class="card"><h2>Money</h2><dl class="sum"><div><dt>Together</dt><dd>${rupees(m.totalPaise)}</dd></div>${m.paidPaise + m.cashPaise > 0 && html`<div><dt>Paid</dt><dd>${rupees(m.paidPaise + m.cashPaise)}</dd></div>`}
-        ${live && html`<div class="total"><dt>Left</dt><dd>${rupees(m.leftPaise)}</dd></div>`}</dl>${['pending_payment', 'confirmed'].includes(o.state) && html`<p class="small soft">${o.cancelRule}</p>`}</section>
-      ${o.changes.length > 0 && html`<section class="card"><h2>What you changed</h2><ul class="list small">${o.changes.map(x => html`<li class="line">
-        <span class="grow"><b>${CHANGED[x.field]}</b><br>${x.field === 'hour' ? `${day(x.due)}, ${hours(x.due, x.due)}` : x.becomes}</span>
-        <span class="soft">${ANSWERED[x.status]}</span></li>`)}</ul></section>`}
-      ${(live || o.state === 'handed_over') && updates(o)}
-      <div class="stack">${o.can.change && html`<button type="button" class="quiet" data-do="change">${icon('pencil-simple')}Change something</button>`}${o.can.report && html`<button type="button" class="quiet" data-do="report">${icon('warning')}Something is wrong</button>`}
-        ${o.can.cancel && html`<button type="button" class="quiet stop" data-do="cancel">Cancel this order</button>`}</div>
-      ${o.can.cancel || o.state !== 'confirmed' ? '' : html`<p class="small soft">Cancelling for free is over. Please write to ${o.shop.name} if something happened.</p>`}
-    </div>`
-  },
+  // The opening hours and the names of the questions are the shop's. An order shows without them too.
+  async load(c) { const order = await get(api(c)); keepLink(rowOfOrder(`/o/${c.params.link}`, order)); return { order, shop: await shopOf(order.shop.handle).catch(() => undefined) } },
+  live: (c, again_) => listen(`kind=order&link=${c.params.link}`, again_),
+  view,
   do: {
-    ...payCard.do,
-    chat: async c => c.go((await post(`${at(c)}/chat`)).link),
-    dateYes: act('date', c => ({ question: c.set.id, answer: 'yes' })), dateNo: act('date', c => ({ question: c.set.id, answer: 'no' })),
-    dateCancel: c => sure('Cancel this order?', 'The order ends, and all your money goes back to you.', 'Cancel, money back', () => act('date', { question: c.set.id, answer: 'cancel' })(c)),
+    ...payPage.do,
+    chat: async c => c.go((await post(`${api(c)}/chat`)).link),
+    dateYes: act('date', c => ({ question: c.set.id, answer: 'yes' })), dateNo: act('date', c => ({ question: c.set.id, answer: 'no' })), dateCancel: c => cancelSheet(c, c.set.id),
     priceYes: act('price', c => ({ question: c.set.id, yes: true })), priceNo: act('price', c => ({ question: c.set.id, yes: false })),
-    designYes: act('design', c => ({ design: Number(c.set.id), yes: true })),
-    designNo: c => openSheet({ title: 'What should be different?', view: () => html`<form class="stack" data-do="send">${field('text', 'In your words', { long: true, most: 500 })}
-      ${send('Send')}</form>`,
-      do: { send: async x => { await act('design', { design: Number(c.set.id), yes: false, text: x.values.text })(c); x.closeSheet() } } }),
-    allRight: act('all-right', {}),
+    designYes: act('design', c => ({ design: Number(c.set.id), yes: true })), designNo,
+    async allRight(c) { await act('all-right', {})(c); c.ui.checked = new Date().toISOString() },
+    seen: c => { c.ui.seen = true }, how: c => { c.ui.how = true },
     star: c => { c.ui.stars = Number(c.set.n) },
-    review: act('review', c => ({ stars: c.ui.stars, words: c.values.words || undefined })),
-    cancel: c => sure('Cancel this order?', c.data.order.cancelRule, 'Cancel the order', v => act('cancel', { reason: v.reason || undefined })(c), { ask: 'Why? The shop would like to know.' }),
-    change: changeSheet, report: reportSheet,
-    async askCode(c) { c.ui.ask = (await post(`${at(c)}/updates/code`)).ask; openSheet({ title: 'The code from WhatsApp', view: () => html`<form class="stack" data-do="allow">
-      <p>We sent six digits to your number that ends in ${c.data.order.phoneEnds}.</p>
-      ${field('code', 'Code', { most: 6, more: html`inputmode="numeric" autocomplete="one-time-code"` })}
-        ${send('Yes, write to me')}</form>`, do: { allow: async x => { await act('updates', { ask: c.ui.ask, code: x.values.code })(c); x.closeSheet(); tell('You get a message when something changes') } } }) },
-    noUpdates: async c => { await fetch(`${at(c)}/updates`, { method: 'DELETE' }); await c.reload() },
-    copyLink: () => copy(location.href, tell),
+    praise: c => { const now = c.ui.praise ?? []; c.ui.praise = now.includes(c.set.say) ? now.filter(p => p !== c.set.say) : [...now, c.set.say] },
+    review: act('review', c => ({ stars: c.ui.stars, words: [...(c.ui.praise ?? []).map(p => `${p}.`), c.values.words?.trim()].filter(Boolean).join(' ') || undefined })),
+    cancel: c => cancelSheet(c), change: changeSheet, askCode: askUpdates,
+    noUpdates: async c => { c.data.order = await del(`${api(c)}/updates`) },
+    driver: async c => shareDriver((await post(`${api(c)}/driver`)).link, c.data.order.shop.name),
+    copyPlace: c => copy([c.data.order.shop.name, c.data.order.address.address].join(', '), tell), copyNumber: c => copy(c.data.order.tracking, tell),
   },
-}
-const updates = o => html`<section class="card"><h2>So you do not miss it</h2>${o.updates ? html`<p class="small">You get a WhatsApp message when something changes.</p>
-  <button type="button" class="quiet" data-do="noUpdates">Stop the messages</button>`
-  : html`<p class="small">This page always shows how things are. Keep the link, or let us write to you on WhatsApp.</p><div class="wrap">
-    <button type="button" class="quiet" data-do="askCode">${icon('whatsapp-logo')}Write to me</button><button type="button" class="quiet" data-do="copyLink">${icon('copy')}Copy the link</button></div>`}</section>`
-
-function changeSheet(c) {
-  const o = c.data.order
-  openSheet({
-    title: 'Change something', ui: { field: 'words' },
-    view: ({ ui }) => html`<form class="stack" data-do="send">
-      ${choose('field', 'What?', [['words', 'The words on it'], ...(o.handover === 'courier' ? [] : [['hour', 'The time']]), ['other', 'Something else']], ui.field, { redraw: 'what' })}
-      ${ui.field === 'words' ? html`${o.items.length > 1 && choose('item', 'On which one?', o.items.map((i, n) => [n, i.title]), 0)}
-        ${field('text', 'The new words', { most: 120, hint: 'Exactly as they should be written. They count at once.' })}`
-        : ui.field === 'hour' ? html`<label class="field"><span>New time on ${day(o.due, { near: false })}</span><select name="hour">${(c.ui.hours ?? []).map(h => html`<option value="${h}">${clockHour(h)}</option>`)}</select></label><p class="small soft">${o.shop.name} has to say yes first.</p>`
-        : html`${field('text', 'What should be different?', { long: true, most: 500 })}<p class="small soft">${o.shop.name} has to say yes first.</p>`}
-          ${send(ui.field === 'words' ? 'Change the words' : 'Ask the shop')}</form>`,
-    do: {
-      async what(x) {
-        x.ui.field = x.el.value
-        if (x.ui.field === 'hour' && !c.ui.hours) c.ui.hours = (await get(`/api/shop/${o.shop.handle}/days?from=${dayKey(o.due)}&days=1`))[0]?.hours ?? []
-      },
-      async send(x) {
-        const { field: what, text, hour, item } = x.values
-        await act('change', what === 'hour' ? { field: what, day: dayKey(o.due), hour } : { field: what, text, ...(what === 'words' && item ? { item: Number(item) } : {}) })(c)
-        x.closeSheet()
-        tell(what === 'words' ? 'The new words are with the shop' : 'We have asked the shop')
-      },
-    },
-  })
-}
-function reportSheet(c) {
-  openSheet({
-    title: 'Something is wrong', ui: { photos: [] },
-    view: ({ ui }) => html`<form class="stack" data-do="send"><label class="tick"><input type="checkbox" name="ill" data-change="ill"><span>Somebody feels ill after eating it</span></label>
-      ${ui.ill && note('stop', html`Please get medical help first. In an emergency call <a href="tel:112"><b>112</b></a>.`)}${field('text', 'What happened?', { long: true, most: 1000 })}
-        ${photoPicker(ui.photos, 1)}${send('Tell the shop')}</form>`,
-    do: {
-      ...photoTaps(() => `/api/shop/${c.data.order.shop.handle}/photos`), ill: x => { x.ui.ill = x.el.checked },
-      send: async x => { await act('report', { ill: x.values.ill, text: x.values.text, photo: x.ui.photos[0]?.id })(c); x.closeSheet(); tell(`${c.data.order.shop.name} knows about it now`) },
-    },
-  })
 }

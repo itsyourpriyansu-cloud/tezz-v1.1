@@ -4,7 +4,8 @@ import { uuid } from '../../core/input.ts'
 import { shopPage } from './page.ts'
 import { deleteItem, sellerItems, saveItem, setStock } from './save.ts'
 
-export { type Choice, type Item, itemRows } from './read.ts'
+export { type Choice, type Item, itemRows, type Size } from './read.ts'
+export { deleteItemIn, saveItemIn, setStock } from './save.ts'
 export { shopHead } from './page.ts'
 
 export const routes: Route[] = [

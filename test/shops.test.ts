@@ -56,20 +56,30 @@ test('a shop: what is missing, the desk says yes, and its name can move', async 
   assert.equal((await s.get(free)).free, true)
   await s.post('/api/shops', { kind: 'bakery', handle: 'New.Bakes', name: 'New Bakes' })
   assert.equal((await s.get(free)).free, false)
+  await s.post('/api/shops', { kind: 'bakery', handle: 'bakesinbaner', name: 'Baner', area: 'Baner', city: 'Pune' })
+  const { area, city, missing } = await s.get('/api/shops/bakesinbaner/settings')
+  assert.deepEqual([area, city, missing.includes('about')], ['Baner', 'Pune', false])
   assert.equal(await s.no('POST', '/api/shops', { kind: 'bakery', handle: 'newbakes', name: 'Other' }), 'NAME_TAKEN')
   assert.equal(await s.no('POST', '/api/shops', { kind: 'bakery', handle: 'orders', name: 'Other' }), 'NAME_TAKEN')      // our own page
   const no = await s.ask('POST', `${at}/open`, {})
-  assert.deepEqual([no.data.error, no.data.missing], ['NOT_READY', ['item', 'money', 'address', 'whatsapp', 'fssai']])
+  assert.deepEqual([no.data.error, no.data.missing], ['NOT_READY', ['item', 'money', 'address', 'about', 'fssai']])
   assert.equal(await app.visitor('buyer').no('GET', '/api/shop/newbakes'), 'SHOP_NOT_FOUND')
   assert.equal(await s.no('POST', `${at}/items`, { title: 'Cake', live: true, sizes: [{ pricePaise: 50_000 }] }), 'FOOD_MARK_NEEDED')
   assert.equal(await s.no('POST', `${at}/items`, { title: 'Cake', live: true }), 'PRICE_NEEDED')
   await s.post(`${at}/items`, { title: 'Cake', live: true, foodMark: 'veg', sizes: [{ pricePaise: 50_000 }] })
-  await s.put(`${at}/settings`, { whatsapp: '9000000030', upi: 'new@okaxis', address: { text: '1 Street' }, fssai: '12345678901234', fssaiEndsOn: addDays(today(), 90) })
+  assert.equal((await s.get(`${at}/settings`)).whatsapp, '+919000000030')          // the number they signed in with
+  const over = await s.ask('PUT', `${at}/settings`, { fssai: '12345678901234', fssaiEndsOn: addDays(today(), -1) })
+  assert.deepEqual([over.data.error, over.data.field], ['LICENCE_OVER', 'fssaiEndsOn'])
+  await s.put(`${at}/settings`, { city: 'Pune', upi: 'new@okaxis', address: { text: '1 Street' }, fssai: '12345678901234', fssaiEndsOn: addDays(today(), 90) })
   assert.deepEqual(await s.post(`${at}/open`), { check: 'waiting' })
 
   const desk = await deskPerson('+919000000099', 'act'), home = await desk.get('/api/home'), mine = home.shops.find((x: any) => x.handle === 'newbakes')
-  await desk.post(`/api/shops/${mine.id}`, { what: 'yes', reason: 'Licence checked' })
-  assert.equal(await desk.no('POST', `/api/shops/${mine.id}`, { what: 'yes', reason: 'Again' }), 'NOTHING_TO_DECIDE')
+  assert.equal(mine.fssai_ends_on, addDays(today(), 90))
+  await app.owner(`update stores set fssai_ends_on = $1 where handle = 'newbakes'`, [addDays(today(), -1)])
+  assert.deepEqual((await s.get(`${at}/settings`)).missing, ['fssai'])          // it ended while the shop waited
+  const yes = { what: 'yes', reason: 'Licence checked', fssai: mine.fssai, seen: true, endsOn: addDays(today(), 90) }
+  await desk.post(`/api/shops/${mine.id}`, yes)
+  assert.equal(await desk.no('POST', `/api/shops/${mine.id}`, yes), 'NOTHING_TO_DECIDE')
   assert.equal((await app.visitor('buyer').get('/api/shop/newbakes')).name, 'New Bakes')
   await s.put(`${at}/settings`, { handle: 'bakesnew' })
   assert.deepEqual(await app.visitor('buyer').get('/api/shop/newbakes'), { movedTo: 'bakesnew' })
@@ -94,7 +104,7 @@ test('the desk: nobody from outside, and a helper there may only look', async ()
   await stranger.post('/api/sign-in/code', { phone: '+919000000077' })
   assert.equal(app.phones.codes.has('+919000000077'), false)
   await app.owner(`insert into users (phone) values ('+919000000078') on conflict do nothing`)
-  const look = await deskPerson('+919000000098', 'look'), home = await look.get('/api/home')
+  const look = await deskPerson('+919000000098', 'look'), home = await look.get('/api/shops')
   assert.equal(await look.no('POST', `/api/shops/${home.shops[0].id}`, { what: 'stop', reason: 'x' }), 'LEVEL_TOO_LOW')
   assert.doesNotMatch(JSON.stringify(home), /Riya|9800000/)
 })
@@ -210,6 +220,18 @@ test('"make it today": others wait, nobody is late, and it can be taken back', a
   await shop.seller.post(`${shop.at}/tasks/${task.id}/done`)
 })
 
+test('a question the seller adds: typed twice it is one, stays off the public page, and goes with its answer', async () => {
+  const ask = (answer: string | null, question: string, topic?: string) => shop.seller.put(`${shop.at}/settings`, { answers: [{ question, answer, ...topic && { topic } }] })
+  const ownOf = (s: any) => s.answers.filter((a: any) => a.topic.startsWith('own_'))
+  await ask('Yes, pine wood.', 'Is the box real wood?')
+  const [own, ...more] = ownOf(await ask('Yes, pine wood, 24 cm.', 'Is the box  real WOOD?'))
+  assert.deepEqual([own.answer, more.length], ['Yes, pine wood, 24 cm.', 0])
+  assert.ok(!(await app.visitor('buyer').get('/api/shop/crumbstudio')).answers.some((a: any) => /wood/i.test(a.question)))
+  const [again] = ownOf(await shop.seller.put(`${shop.at}/settings`, { answers: [{ topic: own.topic, question: own.question, answer: own.answer, ways: ['Which wood is it?'] }] }))
+  assert.deepEqual(again.ways, ['Which wood is it?'])
+  assert.deepEqual(ownOf(await ask(null, own.question, own.topic)), [])
+})
+
 test('pages: a shared link shows the shop, and nothing a stranger typed can run', async () => {
   await shop.seller.put(`${shop.at}/settings`, { about: '</script><script>alert(1)</script>' })
   const page = await app.visitor('buyer').ask('GET', '/crumbstudio'), html = page.raw.toString()
@@ -242,8 +264,13 @@ test('the worker ends, tells and deletes what is over', async () => {
   await shop.seller.post(`${shop.at}/orders/${id}/not-collected`)
   assert.deepEqual([(await b.get(at)).state, (await b.get(at)).refunds], ['cancelled', []])        // the shop keeps what was paid first
   await app.owner(`update media set delete_after = now() - interval '1 day' where delete_after is not null`)
+  // A photo whose time is over, but which a talk still shows: it stays, and the cleaning of everything else goes on.
+  const [m] = await app.owner('select store_id, id from media where store_id = (select store_id from orders where id = $1) limit 1', [id])
+  const [t] = await app.owner(`insert into chats (store_id, customer_id) select store_id, customer_id from orders where id = $1 returning id`, [id])
+  await app.owner(`insert into messages (store_id, chat_id, seq, who, photo, screen_key) values ($1, $2, 1, 'buyer', $3, gen_random_uuid())`, [m.store_id, t.id, m.id])
+  await app.owner(`update media set delete_after = now() - interval '1 day' where id = $1`, [m.id])
   const { rows } = await app.pool.query('select delete_old() id')
-  assert.ok(Array.isArray(rows))
+  assert.ok(Array.isArray(rows) && !rows.some((r: any) => r.id === m.id))
   const { QUESTION } = await import('../ops/numbers/watch.mjs' as string), [look] = await app.owner(QUESTION), { now, needs } = (look as any).json_build_object
   assert.ok([now.oldest_job_seconds, now.orders_today, needs.refunds_failed, needs.danger_open, needs.problems_open].every(Number.isInteger), JSON.stringify(look))      // what the alarms read
   for (const sql of ['select * from needs_admin()', 'select * from system_now()', 'select * from desk_shops()']) await app.pool.query(sql)

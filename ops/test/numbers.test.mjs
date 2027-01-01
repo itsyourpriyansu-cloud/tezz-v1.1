@@ -16,7 +16,7 @@ test('one bad look is not an alarm, two are, and it ends after five good ones', 
   assert.deepEqual(news.map(n => [n.id, !!n.ended]), [['open', false], ['open', true]]); assert.deepEqual(state.open, {})
 })
 test('every alarm can ring, and after exactly its minutes', () => {
-  const bad = { open: { up: false }, worker: { worker: false }, slow: { p95: 1500 }, faults: { faults: 3 }, cpu: { cpu: 90 }, memory: { memory: 95 }, disk: { diskFree: 2 }, messages: { messageWait: 130 }, inbox: { newsWait: 130 }, replies: { replyWait: 400 }, money: { money: 1 }, danger: { danger: 1 }, problems: { problems: 1 }, ai: { ai: false }, wrong: { wrong: 3 }, copy: { copyAge: 27 * 3600 }, stream: { copyStuck: true }, practise: { practiseAge: 41 * 86400 } }
+  const bad = { open: { up: false }, worker: { worker: false }, slow: { p95: 1500 }, faults: { faults: 3 }, cpu: { cpu: 90 }, memory: { memory: 95 }, disk: { diskFree: 2 }, messages: { messageWait: 130 }, inbox: { newsWait: 1 }, replies: { replyWait: 400 }, money: { money: 1 }, danger: { danger: 1 }, problems: { problems: 1 }, ai: { ai: false }, wrong: { wrong: 3 }, copy: { copyAge: 27 * 3600 }, stream: { copyStuck: true }, practise: { practiseAge: 41 * 86400 } }
   for (const a of ALARMS) {
     assert.ok(bad[a.id], a.id)
     assert.ok(!run(...times(a.after - 1, bad[a.id])).news.some(n => n.id === a.id), `${a.id} too early`)

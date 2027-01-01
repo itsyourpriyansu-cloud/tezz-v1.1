@@ -1,6 +1,6 @@
 # 56. Addresses: shop links, seller links and a seller's own domain
 
-1 January 2027. A plan, nothing is built. The database part was loaded once on the real design and works ([section 9](#9-what-i-tested)).
+1 January 2027. **Built on the same day**, own domains too, and tested on this PC only. No real domain was ever connected. The database part was loaded once on the real design and works ([section 9](#9-what-i-tested)).
 
 ## 1. The short answer
 

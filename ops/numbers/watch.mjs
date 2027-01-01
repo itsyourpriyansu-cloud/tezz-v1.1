@@ -19,12 +19,12 @@ export const ALARMS = [
   { id: 'memory', say: 'Memory is nearly full, over 90%', after: 10, bad: r => r.memory > 90 },
   { id: 'disk', say: 'Less than 3 GB of disk is free', after: 5, bad: r => r.diskFree < 3 },
   { id: 'messages', say: 'A message or alert waits for more than 2 minutes', after: 2, bad: r => r.messageWait == null ? null : r.messageWait > 120 },
-  { id: 'inbox', say: 'News from Instagram or WhatsApp waits for more than 2 minutes', after: 2, bad: r => r.newsWait == null ? null : r.newsWait > 120 },
+  { id: 'inbox', say: 'News from Instagram, or a message to it, waits for more than 10 minutes', after: 2, bad: r => r.newsWait == null ? null : r.newsWait > 0 },
   { id: 'replies', say: 'A ready reply takes more than 5 minutes', after: 2, bad: r => r.replyWait == null ? null : r.replyWait > 300 },
-  { id: 'danger', say: 'A buyer wrote that somebody feels ill, and the shop has not looked for 30 minutes. Call the shop now', after: 30, bad: r => r.danger == null ? null : r.danger > 0 },
+  { id: 'danger', say: 'Somebody feels ill or may be in danger, and the shop has not answered for 10 minutes. Call the shop now', after: 10, bad: r => r.danger == null ? null : r.danger > 0 },
   { id: 'problems', say: 'The app wrote down a problem that nobody has looked at. Open the desk', after: 10, bad: r => r.problems == null ? null : r.problems > 0 },
   { id: 'money', say: 'A refund did not work. Open the desk now', after: 10, bad: r => r.money == null ? null : r.money > 0 },
-  { id: 'ai', say: 'A small AI model does not answer', after: 10, bad: r => r.ai == null ? null : !r.ai },
+  { id: 'ai', say: 'A small AI model does not answer', after: 2, bad: r => r.ai == null ? null : !r.ai },
   { id: 'wrong', say: '3 or more wrong replies were reported today', after: 1, bad: r => r.wrong == null ? null : r.wrong >= 3 },
   { id: 'copy', say: 'The last night copy is older than 26 hours', after: 1, bad: r => r.copyAge == null ? null : r.copyAge > 26 * HOUR },
   { id: 'stream', say: 'The copy of every few minutes does not go out', after: 10, bad: r => r.copyStuck ?? null },
@@ -80,14 +80,14 @@ async function main() {
   const DATA = process.env.ZERO_DATA ?? '/var/lib/thezeroapp', FILES = `${DATA}/numbers`, LOG = process.env.ZERO_LOG ?? '/var/log/caddy/visits.log', APP = process.env.ZERO_APP ?? 'http://127.0.0.1:8787'
   const at = Math.floor(Date.now() / 1000), save = (file, text) => { writeFileSync(`${file}.new`, text); renameSync(`${file}.new`, file) }
   const state = { count: {}, open: {}, ...readLines(`${FILES}/state.json`)[0] }
-  const [up, worker, meaning, language] = await Promise.all([answers(`${APP}/health`), answers(`${APP}/health?worker`), ...[8090, 8091].map(port => AI && answers(`http://127.0.0.1:${port}/health`))])
+  const [up, worker, meaning, language, speech] = await Promise.all([answers(`${APP}/health`), answers(`${APP}/health?worker`), ...[8090, 8091, 8092].map(port => AI && answers(`http://127.0.0.1:${port}/health`))])
   let db
   try { db = JSON.parse(execFileSync('psql', ['-qXAt', '-d', 'thezeroapp', '-c', QUESTION], { encoding: 'utf8', timeout: 10_000 })) } catch (err) { console.error(`The database gave no numbers: ${String(err.stderr || err.message).split('\n')[0]}`) }
   const log = newPart(LOG, state.log), busy = cpus().reduce((t, c) => ({ all: t.all + Object.values(c.times).reduce((a, b) => a + b), idle: t.idle + c.times.idle }), { all: 0, idle: 0 })
   const before = state.busy, disk = statfsSync(DATA), copies = readLines(`${FILES}/copies.jsonl`), ageOf = kind => { const c = copies.findLast(c => c.kind === kind); return c ? at - c.at : null }
   const row = { at, up, worker, ...readVisits(log.text), cpu: before && busy.all > before.all ? Math.round(100 * (1 - (busy.idle - before.idle) / (busy.all - before.all))) : null,
     memory: Math.round(100 * (1 - freeMemory() / totalmem())), diskFree: Math.round(disk.bavail * disk.bsize / 1e8) / 10,
-    messageWait: db?.now.oldest_job_seconds ?? null, money: db?.needs.refunds_failed ?? null, danger: db?.needs.danger_open ?? null, problems: db?.needs.problems_open ?? null, ai: AI ? meaning && language : null,
+    messageWait: db?.now.oldest_job_seconds ?? null, newsWait: db?.now.news_waiting == null ? null : db.now.news_waiting + db.now.talks_not_sent, money: db?.needs.refunds_failed ?? null, danger: db?.needs.danger_open ?? null, problems: db?.needs.problems_open ?? null, wrong: db?.now.replies_wrong_today ?? null, ai: AI ? meaning && language && speech : null,
     orders: db?.now.orders_today ?? null, copyAge: ageOf('night') ?? (state.since ? at - state.since : null), copyStuck: db?.stuck ?? null, practiseAge: ageOf('practise') ?? (state.since ? at - state.since : null) }
   const minutes = [...readLines(`${FILES}/minutes.jsonl`).filter(r => r.at > at - 8 * DAY), row]
   // One new line each minute. The whole file is written again once an hour, without the old days.

@@ -1,6 +1,6 @@
 # 55. Checking replies, making offers, and talking to Mimi
 
-**Written 1 January 2027. Drawn and the rules tested, not built.** No app code changed. It adds to [52](52-automatic-replies.md) (automatic replies) and 28 (old folder, `blueprint/28-zee-on-every-screen.md`) (the helper), and belongs to the [complete plan](../../../1-for-you/4-order-of-work.md).
+**Written 1 January 2027. All of it is built: offers and the page with all replies ([0016](../../decisions/0016-many-at-once.md)), and the helper, typed and spoken ([0018](../../decisions/0018-the-helper.md)).** It adds to [52](52-automatic-replies.md) (automatic replies) and 28 (old folder, `blueprint/28-zee-on-every-screen.md`) (the helper), and belongs to the [complete plan](../../../1-for-you/4-order-of-work.md).
 
 The drawings: Brilliant, project **test 2**, canvases `9 Seller, more phone`, `tablet` and `laptop` (groups 15, 16 and 17), and screen 57 in `8 Buyer, more`.
 

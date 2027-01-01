@@ -7,9 +7,10 @@ import { openLink } from '../../core/links.ts'
 import { limit } from '../../core/limits.ts'
 import { anyone, type Call, type Member, member, type Route } from '../../http/route.ts'
 import { upiLink } from '../../rules/money.ts'
-import { tell } from '../news/index.ts'
+import { refresh, tell } from '../news/index.ts'
 import { arrived, readBankNews, settle } from './bank.ts'
 import { refundedByHand } from './back.ts'
+import { numbers, payments, paymentsFile } from './list.ts'
 
 export { askBank } from './bank.ts'
 export { giveBack, sendNextRefund } from './back.ts'
@@ -76,6 +77,7 @@ const answerClaim = (me: Member, paymentId: string, b: Body) => inShop(me.storeI
   await db.query(`update payments set status = 'failed' where id = $1`, [paymentId])
   await db.query(`update orders set pay_until = now() + interval '30 minutes' where id = $1 and state = 'pending_payment'`, [p.order_id])      // time to try again
   await tell(db, 'buyer', 'not_found', { about: paymentId, order: p.order_id })
+  await refresh(db)
   return { result: 'not_found' }
 })
 
@@ -84,6 +86,8 @@ const earnings = (me: Member) => inShop(me.storeId, async db => ({
   months: (await db.query(`select to_char(date_trunc('month', p.paid_at at time zone 'Asia/Kolkata'), 'YYYY-MM') "month", sum(p.paise) "inPaise", count(distinct p.order_id) "orders", coalesce(sum(r.paise), 0) "backPaise"
     from payments p left join refunds r on r.payment_id = p.id and r.status <> 'failed' where p.store_id = current_shop() and p.status = 'paid' and p.paid_at > now() - interval '13 months' group by 1 order by 1 desc`)).rows,
   cash: (await one(db, `select coalesce(sum(cash_paise), 0) "paise" from orders where store_id = current_shop() and state <> 'cancelled' and cash_paise > 0 and created_at > now() - interval '13 months'`))!.paise,
+  toCome: (await db.query(`select o.id "order", o.due_at "due", o.due_to "until", o.handover, o.total_paise - o.paid_paise - o.cash_paise "paise", c.name "buyer", c.phone, (select string_agg(title, ', ' order by title) from order_items where order_id = o.id) "item"
+    from orders o join customers c on c.id = o.customer_id where o.store_id = current_shop() and o.state in ('confirmed', 'in_progress', 'ready') and o.total_paise > o.paid_paise + o.cash_paise order by o.due_at limit 100`)).rows,
   toCheck: (await db.query(`select p.id, p.paise, p.buyer_ref "ref", p.order_id "order", o.ref "orderRef", c.name "buyer", p.opened_at "at" from payments p join orders o on o.id = p.order_id join customers c on c.id = o.customer_id where p.status = 'claimed' order by p.opened_at`)).rows,
   toSendBack: (await db.query(`select r.id, r.paise, r.why, o.id "order", o.ref "orderRef", c.name "buyer", c.phone from refunds r join payments p on p.id = r.payment_id join orders o on o.id = p.order_id join customers c on c.id = o.customer_id where r.status = 'by_hand' order by r.created_at`)).rows,
 }), true)
@@ -105,6 +109,9 @@ export const routes: Route[] = [
   anyone('buyer', 'POST', '/api/o/:link/check', checkNow),
   anyone('buyer', 'POST', '/api/bank', c => readBankNews(c.raw, c.headers)),
   member('see_money', 'GET', '/money', c => earnings(c.me)),
+  member('see_money', 'GET', '/payments', c => payments(c.me, c.query)),
+  member('see_money', 'GET', '/payments/file', c => paymentsFile(c.me)),
+  member('see_money', 'GET', '/numbers', c => numbers(c.me)),
   member('handle_money', 'POST', '/payments/:id/answer', c => answerClaim(c.me, uuid(c.params.id, 'id'), c.body)),
   member('handle_money', 'POST', '/refunds/:id/sent', c => refundedByHand(c.me, uuid(c.params.id, 'id'))),
 ]

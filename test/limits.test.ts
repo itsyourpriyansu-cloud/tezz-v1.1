@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import { after, before, test } from 'node:test'
+import { addDays, today } from '../src/core/time.ts'
 import { type App, startApp } from './app.ts'
-import { idOf, openShop, order, OWNER, paid, type Shop, soon } from './world.ts'
+import { bag, idOf, openShop, order, OWNER, paid, type Shop, soon } from './world.ts'
 
 process.env.LIMIT_TIMES = '1'
 process.env.CODES_A_DAY = '50'
@@ -47,4 +48,12 @@ test('slow photos of one stranger leave room for others, and for the shop', asyn
   for (const r of held) r.destroy()
   await new Promise(r => setTimeout(r, 200))
   assert.equal((await app.visitor('buyer').ask('POST', '/api/shop/crumbstudio/photos', body, jpg)).data.error, 'NOT_A_PHOTO')
+})
+
+test('codes of an offer are not found by trying, and the bag still has its price', async () => {
+  await shop.seller.post(`${shop.at}/offers`, { name: 'New Year', kind: 'percent', value: 10, code: 'RIGHT1', from: today(), until: addDays(today(), 7) })
+  const ask = (code?: string) => app.visitor('buyer').no('POST', '/api/shop/crumbstudio/price', { items: bag(shop).items, code }), said: string[] = []
+  for (let i = 0; i < 6; i++) said.push(await ask(`GUESS${i}`))
+  assert.deepEqual(said, [...Array(5).fill('200'), 'TOO_MANY_TRIES'])
+  assert.deepEqual([await ask('RIGHT1'), await ask()], ['TOO_MANY_TRIES', '200'])         // the right one is not told either
 })

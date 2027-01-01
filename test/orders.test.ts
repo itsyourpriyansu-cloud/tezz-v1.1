@@ -52,6 +52,8 @@ test('from the shop page to the handover', async () => {
   assert.equal((await shop.seller.post(`${shop.at}/orders/${id}/hand-over`, { code })).state, 'handed_over')
 
   await buyer.post(`${at}/review`, { stars: 5, words: 'Lovely' })
+  const shown = await buyer.get('/api/shop/crumbstudio'), { items: [about] } = shown.reviews.find((r: any) => r.words === 'Lovely')
+  assert.deepEqual([shown.items.find((i: any) => i.id === about).stars, typeof shown.cancelHours, shown.dayNow], [{ count: 1, average: 5 }, 'number', undefined])
   assert.equal(await buyer.no('POST', `${at}/review`, { stars: 1 }), 'ALREADY_REVIEWED')
   await buyer.post(`${at}/report`, { ill: true, text: 'My son feels sick' })
   const notices = await shop.seller.get(`${shop.at}/notices`)
@@ -233,4 +235,61 @@ test('alerts: only with a proven number and a yes, one for each thing, and never
   assert.match(mine[0]!.text, /^Hi Riya, your order with Crumb Studio is ready\.$/)
   assert.equal(new URL(mine[0]!.link).pathname, at.slice(4))
   await b.post('/api/sign-in/code', { phone: BUYER })
+})
+
+// ── what the first walk by hand found (docs/2-system/hand-test-1.md) ──
+test('without the code only the owner can hand over, and it is written into the order', async () => {
+  const b = app.visitor('buyer'), at = await order(b, shop, { phone: '+919800000701', day: soon(33) })
+  await paid(b, shop, at)
+  const id = await idOf(app, at), to = `${shop.at}/orders/${id}/hand-over`
+  await shop.seller.post(`${shop.at}/helpers`, { phone: HELPER, name: 'Meena' })
+  const helper = await app.visitor('seller').signIn(HELPER)
+  await shop.seller.post(`${shop.at}/orders/${id}/step`, { to: 'ready' })
+  assert.equal(await shop.seller.no('POST', to, { known: true }), 'BALANCE_DUE')
+  await shop.seller.post(`${shop.at}/orders/${id}/cash`, { paise: 60_000, leftPaise: 60_000 })
+  assert.equal(await helper.no('POST', to, { known: true }), 'OWNER_ONLY')
+  assert.equal(await shop.seller.no('POST', to, { known: 'yes' }), 'WRONG_CODE')
+  const done = await shop.seller.post(to, { known: true })
+  assert.equal(done.state, 'handed_over')
+  assert.ok(done.story.some((e: any) => e.kind === 'no_code' && e.who === 'shop'))
+})
+
+test('words are asked only for an item that can carry them', async () => {
+  const b = app.visitor('buyer'), to = '/api/shop/crumbstudio/orders'
+  const box = await shop.seller.post(`${shop.at}/items`, { title: 'Brownies', live: true, foodMark: 'egg', sizes: [{ pricePaise: 48_000 }] })
+  assert.equal(box.takesWords, false)
+  const plain = { sizeId: box.sizes[0].id, answers: {} }, cake = { sizeId: shop.size, answers: { choice_1: 'With egg' } }
+  assert.equal(await b.no('POST', to, bag(shop, { phone: '+919800000702', day: soon(34), items: [cake] })), 'ANSWER_NEEDED')
+  const at = await order(b, shop, { phone: '+919800000702', day: soon(34), items: [plain, { ...cake, answers: { ...cake.answers, words: 'Asha' } }] })
+  await paid(b, shop, at)
+  const { items } = await b.get(at), brownies = items.findIndex((i: any) => i.title === 'Brownies')
+  assert.deepEqual(items.map((i: any) => i.hasWords), brownies === 0 ? [false, true] : [true, false])
+  assert.equal(await b.no('POST', `${at}/change`, { field: 'words', text: 'Ira', item: brownies }), 'BAD_INPUT')
+  const after = await b.post(`${at}/change`, { field: 'words', text: 'Ira' })
+  assert.deepEqual(after.items.map((i: any) => i.answers['Words on the cake']), brownies === 0 ? [undefined, 'Ira'] : ['Ira', undefined])
+})
+
+test('the shop knows if a buyer gets our messages, and sees an order of today that still waits for a look at the payment', async () => {
+  const b = app.visitor('buyer'), at = await order(b, shop, { phone: '+919800000703', day: soon(35) }), id = await idOf(app, at)
+  assert.equal((await shop.seller.get(`${shop.at}/orders/${id}`)).buyer.hears, false)
+  const { ask } = await b.post(`${at}/updates/code`)
+  await b.post(`${at}/updates`, { ask, code: app.phones.codes.get('+919800000703') })
+  assert.equal((await shop.seller.get(`${shop.at}/orders/${id}`)).buyer.hears, true)
+  await b.delete(`${at}/updates`)
+  assert.equal((await shop.seller.get(`${shop.at}/orders/${id}`)).buyer.hears, false)
+
+  await app.owner(`update orders set due_at = now(), due_to = now() + interval '1 hour' where id = $1`, [id])
+  const comes = async () => (await shop.seller.get(`${shop.at}/today`)).handOver.some((o: any) => o.id === id), plan = async () => (await shop.seller.get(`${shop.at}/plan`)).days[0].due.some((o: any) => o.id === id)
+  assert.deepEqual([await comes(), await plan()], [false, false])
+  await b.post(`${at}/bill`)
+  await b.post(`${at}/paid`, { ref: '700000000703' })
+  assert.deepEqual([await comes(), await plan()], [true, true])
+  // Not there: the buyer reads which number was looked for, and can correct it without paying again.
+  const answer = async (there: boolean) => shop.seller.post(`${shop.at}/payments/${(await shop.seller.get(`${shop.at}/today`)).payments[0].id}/answer`, { there })
+  await answer(false)
+  assert.equal((await b.get(at)).notFound, '700000000703')
+  await b.post(`${at}/paid`, { ref: '700000000704' })
+  await answer(true)
+  const o = await b.get(at)
+  assert.deepEqual([o.state, o.notFound], ['confirmed', null])
 })

@@ -9,11 +9,11 @@ No code can shorten these. The first four have long waiting times.
 | [ ] | Ask an FSSAI consultant: do **we** need a food licence as a marketplace? | Before the first real baker |
 | [ ] | Ask three home bakers what they think | Everything about bakeries is my reading, not their word |
 | [ ] | Accountant: GST when goods go to another state. Lawyer: keeping an advance, personal data, terms | Before real orders |
-| [ ] | A doctor or a helpline person reads the danger words | My sentences are guesses |
+| [ ] | A doctor or a helpline person, and people who speak the ten languages, read [the danger words](../../src/rules/danger.ts) and [the test sentences](../../test/danger.tsv) | I wrote them all. Before the first real shop |
 | [ ] | Buy `thezeroapp.store`, or make sure it is yours. I did not look it up | Before the first release |
 | [ ] | After Meta's check: hand in the message texts for approval. `node ops/phone-words.ts` prints them. **Without the text with the sign-in code nobody can sign in** | Before the first release |
-| [ ] | At Meta, type the return address `https://seller.thezeroapp.store/api/meta/back` | With Meta's check |
-| [x] | A **private** GitHub project for this folder | Before the app comes in |
+| [ ] | At Meta, type the return address `https://seller.thezeroapp.store/instagram`, and for the news `https://thezeroapp.store/api/meta` | With Meta's check |
+| [ ] | Make the GitHub project **private** again. Everybody can read it now, so no key, no real name and no phone number may go in | When all the code is finished, and before the first real shop or buyer |
 | [ ] | Upgrade the AWS account, or it closes on **20 February 2027** | Before the real server |
 
 The steps for GitHub and AWS, one by one: [first setup](../5-running/1-first-setup.md).

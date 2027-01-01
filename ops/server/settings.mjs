@@ -1,6 +1,7 @@
 // Turns AWS's list of settings into the file the programs start with. Says names of wrong ones, never values.
 // A new setting of the app gets a line here.
 const KNOWN = { KEY_LINKS: 34, KEY_CODES: 34, KEY_LOCKS: 34, META_WHATSAPP_TOKEN: 16, META_WHATSAPP_PHONE_ID: 5, META_API_VERSION: 4,
+  INSTAGRAM_APP_ID: 5, INSTAGRAM_APP_SECRET: 16, INSTAGRAM_HELLO: 16, META_APP_ID: 5, META_APP_SECRET: 16, META_FACEBOOK_LOGIN: 5, META_WHATSAPP_LOGIN: 5,
   CODES_A_DAY: 1, WHATSAPP_A_MONTH: 1, WHATSAPP_A_MONTH_FOR_A_SHOP: 1, FREE_DISK_MB: 1 }
 const MUST = ['KEY_LINKS', 'KEY_CODES', 'KEY_LOCKS']
 

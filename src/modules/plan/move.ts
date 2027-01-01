@@ -4,9 +4,11 @@ import { AppError } from '../../core/errors.ts'
 import { type Body, day, objects, whole, yes } from '../../core/input.ts'
 import { today } from '../../core/time.ts'
 import type { Member } from '../../http/route.ts'
+import { makeRoom } from '../../rules/make-room.ts'
 import { type Move, whoWaits } from '../../rules/who-waits.ts'
 import { refresh } from '../news/index.ts'
 import { openWork, roomOfDays } from './days.ts'
+import { moveTasks } from './tasks.ts'
 
 /** The plan's number. It grows with every change, so a tap on an old picture of the plan is refused. */
 export const planNumber = async (db: Db) => (await one<{ n: number }>(db, 'select coalesce(max(id), 0) n from plan_changes where store_id = current_shop()'))!.n
@@ -27,11 +29,26 @@ async function find(db: Db, id: string, to: string): Promise<Found> {
 
 /** Shows what would happen. Nothing is saved. */
 export const tryMove = (me: Member, id: string, b: Body) => inShop(me.storeId, async db => {
-  const number = await planNumber(db), { moves, over } = await find(db, id, day(b.to, 'to'))
-  const names = new Map((await many(db, `select w.id, w.name, c.name buyer, o.ref, o.due_at due, (select string_agg(title, ', ' order by title) from order_items where order_id = o.id) item
-    from order_work w join orders o on o.id = w.order_id join customers c on c.id = o.customer_id where w.id = any($1)`, [moves.map(m => m.work)])).map(r => [r.id, r]))
+  const number = await planNumber(db), { moves, over } = await find(db, id, day(b.to, 'to')), names = await namesOf(db, moves.map(m => m.work))
   return { plan: number, over, moves: moves.map(m => ({ ...m, ...names.get(m.work) })) }
 }, true)
+const namesOf = async (db: Db, works: string[]) => new Map((await many(db, `select w.id, w.name, w.order_id "order", w.fixed, c.name buyer, o.ref, o.due_at due, (select string_agg(title, ', ' order by title) from order_items where order_id = o.id) item
+  from order_work w join orders o on o.id = w.order_id join customers c on c.id = o.customer_id where w.id = any($1)`, [works])).map(r => [r.id, r]))
+
+/** A day is closed, or holds less: where could its work go? Nothing is saved. `left`: for these the buyer has to be asked. */
+const findRoom = async (db: Db, on: string, keep: number) => { const now = today(); return makeRoom(await openWork(db), on, keep, now, await roomOfDays(db, now)) }
+export const tryDay = (me: Member, on: string, b: Body) => inShop(me.storeId, async db => {
+  const number = await planNumber(db), { moves, left } = await findRoom(db, on, whole(b.holds, 'holds', 0, 1000)), names = await namesOf(db, [...moves.map(m => m.work), ...left])
+  return { plan: number, moves: moves.map(m => ({ ...m, ...names.get(m.work) })), left: left.map(id => names.get(id)) }
+}, true)
+/** Moves the work away as the person has seen it. Inside the same step as the change of the day itself. */
+export async function emptyDay(db: Db, me: Member, on: string, keep: number, b: Body): Promise<void> {
+  await lockPlan(db, whole(b.plan, 'plan', 0, Number.MAX_SAFE_INTEGER))
+  const { moves } = await findRoom(db, on, keep), shown = objects(b.moves, 'moves', 500)
+  if (shown.length !== moves.length || moves.some((m, i) => shown[i]!.work !== m.work || shown[i]!.to !== m.to)) throw new AppError('PLAN_CHANGED')
+  for (const m of moves) await db.query('update order_work set work_on = $2, place = null where id = $1', [m.work, m.to])
+  if (moves.length) await saved(db, me, 'pulled', moves)
+}
 
 export const move = (me: Member, id: string, b: Body) => inShop(me.storeId, async db => {
   await lockPlan(db, whole(b.plan, 'plan', 0, Number.MAX_SAFE_INTEGER))
@@ -85,6 +102,9 @@ async function lockPlan(db: Db, seen?: number) {
 async function saved(db: Db, me: Member, why: string, moves: Move[]) {
   const made = await one<{ id: number }>(db,
     'insert into plan_changes (store_id, who, why, moves) values (current_shop(), $1, $2, $3) returning id', [me.userId, why, JSON.stringify(moves)])
+  // "Buy the ribbon" belongs to the work, so it moves by as many days as the first step of its order.
+  if (moves.length) for (const o of await many<{ order_id: string; days: number }>(db, `select distinct on (w.order_id) w.order_id, x."to" - x."from" days from jsonb_to_recordset($1) x(work uuid, "from" date, "to" date)
+    join order_work w on w.id = x.work order by w.order_id, w.step`, [JSON.stringify(moves)])) await moveTasks(db, o.order_id, o.days)
   await refresh(db)
   return { plan: made!.id }
 }

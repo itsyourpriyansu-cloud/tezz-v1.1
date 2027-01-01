@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -51,4 +52,12 @@ test('settings: only known ones, and never a value in the message', () => {
   for (const [name, value, why] of [['DEMO', '1', /DEMO: not known/], ['NODE_ENV', 'x', /not known/], ['META_WHATSAPP_TOKEN', "abc'; rm -rf / #aaaaaa", /quote/], ['META_WHATSAPP_TOKEN', 'tiny1', /too short/]])
     assert.throws(() => toFile(list({ Name: `/p/${name}`, Value: value }), 'x'), err => why.test(err.message) && !err.message.includes(value === '1' ? '"1"' : value === 'x' ? '"x"' : value))
   assert.throws(() => toFile([], 'x'), /KEY_LINKS: missing/)
+})
+
+test('every setting of the app is known to the release, or made by the server itself', async () => {
+  const code = await readFile(new URL('../../src/core/settings.ts', import.meta.url), 'utf8'), made = ['NODE_ENV', 'PORT', 'DATABASE_URL', 'BEHIND_PROXY', 'PHOTO_FOLDER', 'SITE_URL', 'SELLER_URL', 'DESK_URL', 'COPIES_FILE', 'LIMIT_TIMES', 'TIMER_MS',
+    'LLAMA_SERVER', 'MEANING_FILE', 'LANGUAGE_FILE', 'WHISPER_SERVER', 'SPEECH_FILE']
+  const keys = ['KEY_LINKS', 'KEY_CODES', 'KEY_LOCKS'], names = [...new Set([...code.matchAll(/env\.([A-Z_]+)|(?:text|number|address|keys)\('([A-Z_]+)'/g)].map(m => m[1] ?? m[2]))].filter(n => !made.includes(n))
+  assert.ok(names.length > 10)
+  toFile([...new Set([...keys, ...names])].map(n => ({ Name: `/p/${n}`, Value: 'x'.repeat(40) })), 'shop.test')
 })

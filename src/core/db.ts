@@ -1,4 +1,5 @@
 // The only door to PostgreSQL.
+import { AsyncLocalStorage } from 'node:async_hooks'
 import pg from 'pg'
 import { keepProblems, problem } from './log.ts'
 import { settings } from './settings.ts'
@@ -39,7 +40,16 @@ keepProblems((event, details) => {
  * With `readOnly` the database itself refuses any change.
  */
 export async function inShop<T>(storeId: string, work: (db: Db) => Promise<T>, readOnly = false): Promise<T> {
+  const open = joined.getStore()
+  if (open?.storeId === storeId && !open.over) return work(open.db)
   return step(work, `select set_config('app.store_id', ${pg.escapeLiteral(storeId)}, true)`, readOnly)
+}
+const joined = new AsyncLocalStorage<{ storeId: string; db: Db; over?: true }>()
+/** What `work` does for this shop with its own inShop belongs to the step that is open already. So several pages' functions are saved together, or none. */
+export const together = async <T>(db: Db, storeId: string, work: () => Promise<T>): Promise<T> => {
+  const step: { storeId: string; db: Db; over?: true } = { storeId, db }
+  // Work that nobody waited for must not use a line that somebody else may have by then.
+  try { return await joined.run(step, work) } finally { step.over = true }
 }
 /** One step that belongs to no shop, such as signing in. */
 export const inOneStep = <T>(work: (db: Db) => Promise<T>): Promise<T> => step(work, '', false)

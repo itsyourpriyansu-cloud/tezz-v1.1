@@ -18,6 +18,9 @@ const json = method => (path, body = {}) => ask(method, path, JSON.stringify(bod
 export const get = path => ask('GET', path)
 export const post = json('POST'), put = json('PUT'), del = json('DELETE')
 
+/** A whole file, as it is. */
+export const postFile = (path, file, type = 'application/octet-stream') => ask('POST', path, file, type)
+
 /** Makes a photo small on the phone first. That saves the buyer's data, and the place where it was taken is gone. */
 export async function sendPhoto(path, file, card) {
   const id = (await ask('POST', path, await smaller(file, 1600, .82), 'image/jpeg')).id
@@ -38,6 +41,9 @@ async function smaller(file, most, quality) {
   if (!small) throw new No('NOT_A_PHOTO', 'This is not a photo we can read. Please use JPG or PNG.')
   return small
 }
+
+/** After signing out nothing about the person stays on the phone. */
+export function forget() { try { localStorage.clear() } catch { /* nothing was kept */ } }
 
 /** A new number for "this one tap". The same tap, sent twice, is done once. */
 export const newKey = () => crypto.randomUUID()
