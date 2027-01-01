@@ -1,0 +1,10 @@
+node_modules/
+.local/
+.env*
+*.log
+*.pem
+*.key
+*.gguf
+*.tgz
+.DS_Store
+Thumbs.db

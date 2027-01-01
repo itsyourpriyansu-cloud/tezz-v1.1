@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:                  # the release runs exactly the same tests
+
+permissions:
+  contents: read
+
+jobs:
+  project:
+    name: Documents, keys and running tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24, package-manager-cache: false }
+      - name: No key in the files, no broken link in the documents
+        run: node ops/check-release.mjs project
+      - name: The running tools
+        run: |
+          shellcheck -S warning ops/*.sh ops/server/*.sh
+          node --test "ops/test/*.test.mjs"
+
+  app:
+    name: The app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PG_BIN: /usr/lib/postgresql/18/bin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: is
+        run: if [ -f package.json ]; then echo "here=yes" >> "$GITHUB_OUTPUT"; else echo "The app comes in step 0. Nothing to test yet."; fi
+      - if: steps.is.outputs.here
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24, cache: npm }
+      - if: steps.is.outputs.here
+        name: PostgreSQL 18
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq --no-install-recommends postgresql-18
+          sudo systemctl stop postgresql || true
+          sudo install -d -m 1777 /var/run/postgresql
+      - if: steps.is.outputs.here
+        run: npm ci --ignore-scripts
+      - if: steps.is.outputs.here
+        name: Types
+        run: npm run check
+      - if: steps.is.outputs.here
+        name: All tests
+        run: npm test
+      - if: steps.is.outputs.here
+        name: Nothing of a demo in what goes to the server
+        run: ops/package.sh v0.0.0 planned /tmp/try.tgz

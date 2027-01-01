@@ -1,0 +1,2 @@
+{ "id": "/", "name": "TheZeroApp", "short_name": "ZeroApp", "description": "Your orders from small shops", "start_url": "/orders", "scope": "/", "display": "standalone", "background_color": "#F8F7F6", "theme_color": "#F8F7F6",
+  "icons": [{ "src": "art/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "art/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "art/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }] }

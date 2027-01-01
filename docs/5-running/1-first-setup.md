@@ -1,0 +1,191 @@
+# 1. First setup: every step, in order
+
+From nothing to the first release. Each step says who can do it, the command, and how you know that it worked. **Do not skip a check.** If one fails, stop there.
+
+**You need:** a GitHub account, an AWS account on the paid plan, the domain `thezeroapp.store`, and the app in this folder (step 0 of the [order of work](../1-for-you/4-order-of-work.md)).
+
+```mermaid
+flowchart LR
+  A["A<br/>Your PC"] --> B["B<br/>GitHub"] --> C["C<br/>AWS"] --> D["D<br/>Domain"] --> E["E<br/>Keys"] --> F["F<br/>First release"] --> G["G<br/>Check all"]
+```
+
+## A. On your PC
+
+**A1.** Programs: Git, Node 24 and PostgreSQL 18.
+
+```powershell
+git --version; node --version; & "C:\Program Files\PostgreSQL\18\bin\psql.exe" --version
+```
+
+Good: `v24…` and `18…`.
+
+**A2.** Go to the project.
+
+```powershell
+Set-Location C:\Users\priyansu\Downloads\f1
+```
+
+**A3.** Is the project clean, and do the tools work?
+
+```powershell
+node ops/check-release.mjs project
+```
+
+```powershell
+node --test "ops/test/*.test.mjs"
+```
+
+Good: `The project is clean.` and `fail 0`. The second takes about a minute.
+
+**A4.** With the app here: its parts and its tests.
+
+```powershell
+npm ci
+```
+
+```powershell
+npm run check
+```
+
+```powershell
+npm test
+```
+
+## B. GitHub
+
+**B1. You:** make a new, **private** and empty project on GitHub. No README, no licence file.
+
+**B2.** Bring this folder there. Replace `YOU/PROJECT`.
+
+```powershell
+git init -b main
+```
+
+```powershell
+git add -A
+```
+
+```powershell
+git status --short
+```
+
+Look at the list. No `.env`, no key, no photo of a buyer. Then:
+
+```powershell
+git commit -m "The real site: documents, pipeline, tools"
+```
+
+```powershell
+git remote add origin https://github.com/YOU/PROJECT.git
+```
+
+```powershell
+git push -u origin main
+```
+
+Good: under **Actions**, "Tests" becomes green.
+
+**B3. You:** open **Actions, Release, Run workflow**. Version `v1.0.0`. It stops with a message, and that is right: "Not connected yet. In the AWS template, write this as GitHubName: `repo:…`". Copy that name. On a Friday or after 4 pm, choose `repair` for this one test.
+
+## C. AWS
+
+**C1. You:** sign in with the main account once. Turn on the second sign-in step (MFA). Then work with a normal admin user, not with the main account.
+
+**C2. You:** change to the paid plan. The free one closes the account on 20 February 2027.
+
+**C3. You:** the second place first. In **Account**, turn on the region **Asia Pacific (Hyderabad)**. That can take some minutes. Then **CloudFormation**, region Hyderabad, **Create stack**, upload `ops/aws/second-place.yml`, name `thezeroapp-second`.
+
+**C4. You:** change to the region **Mumbai**. **Create stack**, upload `ops/aws/production.yml`, name exactly `thezeroapp`.
+
+| Field | What you type |
+|---|---|
+| Domain | `thezeroapp.store` |
+| Email | Where alarms go |
+| GitHubName | The name from B3 |
+| Budget | 30 (dollars a month) |
+| SecondPlace | `yes` |
+| WatchFromOutside | `no`, for now |
+| The rest | Leave it |
+
+Tick "I acknowledge that AWS CloudFormation might create IAM resources".
+
+Good: after about 5 minutes `CREATE_COMPLETE`. The tab **Outputs** shows `PointYourDomainHere` and `Role`.
+
+**C5. You:** open the email from AWS and tap "Confirm subscription". **Without this no alarm reaches you.**
+
+**C6. You:** on GitHub, **Settings, Secrets and variables, Actions, Variables**: new variable `AWS_ROLE` with the value of `Role`. It is not a secret.
+
+## D. The domain
+
+**D1. You:** where the domain was bought, add these records. The value is `PointYourDomainHere`.
+
+| Type | Name | Value |
+|---|---|---|
+| A | `@` | the address |
+| A | `www` | the address |
+| A | `seller` | the address |
+| A | `desk` | the address |
+| A | `*.own` | the address |
+
+**D2.** Does it work? It can take an hour.
+
+```powershell
+"thezeroapp.store","www.thezeroapp.store","seller.thezeroapp.store","desk.thezeroapp.store","test.own.thezeroapp.store" | ForEach-Object { "$_ " + (Resolve-DnsName $_ -Type A -Server 1.1.1.1 -ErrorAction SilentlyContinue).IPAddress }
+```
+
+Good: the same address five times.
+
+## E. Keys
+
+**You** type them in AWS, never in a file and never in a chat. **Systems Manager, Parameter Store**, region Mumbai, **Create parameter**, type **SecureString**, name `/thezeroapp/production/NAME`.
+
+| NAME | From | Needed for |
+|---|---|---|
+| `KEY_LINKS`, `KEY_CODES`, `KEY_LOCKS` | Made by the server itself | **Write all three down once and keep them in a safe place.** Without them no buyer's link opens, and you cannot sign in to the desk |
+| `META_WHATSAPP_TOKEN`, `META_WHATSAPP_PHONE_ID` | Meta, your app, WhatsApp | Sign-in codes and alerts. **Without them nobody can sign in** |
+| `CODES_A_DAY`, `WHATSAPP_A_MONTH`, `WHATSAPP_A_MONTH_FOR_A_SHOP` | You, if the usual 500, 3,000 and 300 do not fit | The most that one day or month can cost. `CODES_A_DAY` counts for buyers, for sellers and for the team, each on its own |
+
+The keys for Cashfree and for Instagram come with the release that needs them.
+
+A wrong name or a too short value stops the release, before anything is touched. A changed key counts from the next release.
+
+**At Meta**, every message text must be approved before it can be sent. This prints them all, ready to copy:
+
+```powershell
+node ops/phone-words.ts
+```
+
+## F. The first release
+
+**F1. You:** GitHub, **Actions, Release, Run workflow**, version `v1.0.0`. Monday to Thursday before 4 pm.
+
+The first one takes 15 to 30 minutes, my estimate, because the server is prepared: database, front door. What happens, in this order:
+
+1. All tests.
+2. Package, with its fingerprint, to the store.
+3. The server takes it, compares the fingerprint, and prepares itself.
+4. Settings, database changes, start.
+5. Three minutes of looking.
+6. The mark `v1.0.0` in Git, and an email to you.
+
+**F2. You:** the password of the numbers page stands in the Parameter Store under `/thezeroapp/ops/password`. The name is `founder`. Open `https://desk.thezeroapp.store/numbers/`.
+
+**F3.** Let yourself in to the desk, with your own number. On the server ([how to get there](3-connections.md#4-getting-on-the-server)):
+
+```bash
+sudo bash /opt/thezeroapp/current/ops/server/desk-person.sh +91XXXXXXXXXX act
+```
+
+It shows a key once. Type it into an authenticator app. Then open `https://desk.thezeroapp.store`.
+
+**F4. You:** CloudFormation, stack `thezeroapp`, **Update**, same template, `WatchFromOutside` = `yes`.
+
+## G. Check everything
+
+Go through [every connection](3-connections.md), from 1 to the end. Then three trials that must work before the first real shop:
+
+- [ ] **Alarm:** stop the worker for 4 minutes. An email comes, and a second one when it runs again.
+- [ ] **Going back:** release a small change, then "go back to the version before".
+- [ ] **Copy:** `copies.sh practise` shows the right number of shops.
+
+How to get on the server for that: [3, section 4](3-connections.md#4-getting-on-the-server).

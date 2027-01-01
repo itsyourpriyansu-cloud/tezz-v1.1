@@ -1,0 +1,285 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: TheZeroApp, the real site. One server, its copies, its alarms, and the road for releases. Guide in docs/5-running/1-first-setup.md
+
+Parameters:
+  Domain:
+    Type: String
+    Default: thezeroapp.store
+    AllowedPattern: "^[a-z0-9-]+(\\.[a-z0-9-]+)+$"
+  Email:
+    Type: String
+    Description: Alarms and bills are sent here. AWS asks you to confirm it once
+    AllowedPattern: "^[^@\\s]+@[^@\\s]+$"
+  GitHubName:
+    Type: String
+    Description: The release on GitHub shows you this name, like repo:you@123/project@456:ref:refs/heads/main
+    AllowedPattern: "^repo:[^*]+:ref:refs/heads/main$"
+  Budget:
+    Type: Number
+    Default: 30
+    Description: Dollars a month. You get an email at 50, 80 and 100 percent
+  ServerType:
+    Type: String
+    Default: t3a.small
+    AllowedValues: [t3a.small, t3a.medium, t3a.large]
+  ServerImage:
+    Type: AWS::EC2::Image::Id
+    Default: ami-01545e17d67f713fd
+    Description: Ubuntu 24.04 of 2026-12-18 in Mumbai. Do not change it later. Another image would make a new, empty server
+  WatchFromOutside:
+    Type: String
+    Default: "no"
+    AllowedValues: ["no", "yes"]
+    Description: Turn it on after the first good release
+  SecondPlace:
+    Type: String
+    Default: "no"
+    AllowedValues: ["no", "yes"]
+    Description: Copies also go to Hyderabad. First make the stack of ops/aws/second-place.yml there
+
+Conditions:
+  Second: !Equals [!Ref SecondPlace, "yes"]
+  Watching: !Equals [!Ref WatchFromOutside, "yes"]
+
+Resources:
+  # ───────── places for copies: here, and the same again in Hyderabad (ops/aws/second-place.yml) ─────────
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "thezeroapp-${AWS::AccountId}"
+      VersioningConfiguration: { Status: Enabled }
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }]
+      LifecycleConfiguration:
+        Rules:
+          - { Id: deleted-things-stay-30-days, Status: Enabled, NoncurrentVersionExpiration: { NoncurrentDays: 30 }, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 } }
+          - { Id: old-packages, Status: Enabled, Prefix: releases/, ExpirationInDays: 180 }
+      ReplicationConfiguration: !If
+        - Second
+        - Role: !GetAtt CopierRole.Arn
+          Rules:
+            - { Id: copies, Priority: 1, Status: Enabled, Filter: { Prefix: copies/ }, DeleteMarkerReplication: { Status: Enabled }, Destination: { Bucket: !Sub "arn:aws:s3:::thezeroapp-${AWS::AccountId}-2" } }
+            - { Id: files, Priority: 2, Status: Enabled, Filter: { Prefix: files/ }, DeleteMarkerReplication: { Status: Enabled }, Destination: { Bucket: !Sub "arn:aws:s3:::thezeroapp-${AWS::AccountId}-2" } }
+        - !Ref AWS::NoValue
+  CopierRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: s3.amazonaws.com }, Action: "sts:AssumeRole" }]
+      Policies:
+        - PolicyName: copy-to-hyderabad
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: ["s3:GetReplicationConfiguration", "s3:ListBucket"], Resource: !Sub "arn:aws:s3:::thezeroapp-${AWS::AccountId}" }
+              - { Effect: Allow, Action: ["s3:GetObjectVersionForReplication", "s3:GetObjectVersionAcl", "s3:GetObjectVersionTagging"], Resource: !Sub "arn:aws:s3:::thezeroapp-${AWS::AccountId}/*" }
+              - { Effect: Allow, Action: ["s3:ReplicateObject", "s3:ReplicateDelete", "s3:ReplicateTags"], Resource: !Sub "arn:aws:s3:::thezeroapp-${AWS::AccountId}-2/*" }
+  BucketOnlyHttps:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Deny, Principal: "*", Action: "s3:*", Resource: [!GetAtt Bucket.Arn, !Sub "${Bucket.Arn}/*"], Condition: { Bool: { "aws:SecureTransport": "false" } } }
+
+  # ───────── the server ─────────
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: "sts:AssumeRole" }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+      Policies:
+        - PolicyName: only-what-it-needs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: ["s3:ListBucket", "s3:GetBucketLocation"], Resource: !GetAtt Bucket.Arn }
+              - { Effect: Allow, Action: "s3:GetObject", Resource: [!Sub "${Bucket.Arn}/releases/*", !Sub "${Bucket.Arn}/numbers/*"] }
+              - { Effect: Allow, Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource: [!Sub "${Bucket.Arn}/copies/*", !Sub "${Bucket.Arn}/files/*"] }
+              - { Effect: Allow, Action: "sns:Publish", Resource: !Ref Alarms }
+              - { Effect: Allow, Action: ["ssm:GetParameter", "ssm:GetParametersByPath", "ssm:PutParameter"], Resource: [!Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/thezeroapp/production", !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/thezeroapp/*"] }
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref ServerRole] }
+  Door:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Only web pages. No sign-in from the internet, AWS Session Manager is used instead
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+  Server:
+    Type: AWS::EC2::Instance
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ImageId: !Ref ServerImage
+      InstanceType: !Ref ServerType
+      IamInstanceProfile: !Ref ServerProfile
+      SecurityGroupIds: [!GetAtt Door.GroupId]
+      DisableApiTermination: true
+      CreditSpecification: { CPUCredits: standard }   # slower when it is overworked, never a surprise bill
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1 }
+      BlockDeviceMappings: [{ DeviceName: /dev/sda1, Ebs: { VolumeType: gp3, VolumeSize: 30, Encrypted: true, DeleteOnTermination: false } }]
+      Tags: [{ Key: Name, Value: thezeroapp }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -eu
+          apt-get update -q; apt-get install -yq unzip curl
+          curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/aws.zip
+          cd /tmp && unzip -q aws.zip && ./aws/install
+          install -d -m 755 /etc/thezeroapp
+          printf 'REGION=%s\nBUCKET=%s\nTOPIC=%s\nDOMAIN=%s\n' '${AWS::Region}' '${Bucket}' '${Alarms}' '${Domain}' > /etc/thezeroapp/server.env
+  Address:
+    Type: AWS::EC2::EIP
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties: { Domain: vpc }
+  AddressOfServer:
+    Type: AWS::EC2::EIPAssociation
+    Properties: { AllocationId: !GetAtt Address.AllocationId, InstanceId: !Ref Server }
+
+  # ───────── the road for releases: GitHub may start exactly this one thing ─────────
+  Release:
+    Type: AWS::SSM::Document
+    Properties:
+      DocumentType: Command
+      UpdateMethod: NewVersion
+      Content:
+        schemaVersion: "2.2"
+        description: Puts a checked package on the real server, or the version from before
+        parameters:
+          What: { type: String, allowedValues: [go, back] }
+          Version: { type: String, allowedPattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$" }
+          Print: { type: String, allowedPattern: "^[0-9a-f]{64}$" }
+        mainSteps:
+          - action: aws:runShellScript
+            name: release
+            inputs:
+              timeoutSeconds: "3600"
+              runCommand:
+                - "#!/bin/bash"
+                - set -euo pipefail
+                - export HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+                - if [ "{{ What }}" = back ]; then exec bash /opt/thezeroapp/current/ops/server/release.sh back; fi
+                - . /etc/thezeroapp/server.env
+                - DIR="$(mktemp -d)"; trap 'rm -rf "$DIR"' EXIT
+                - aws s3 cp --only-show-errors --region "$REGION" "s3://$BUCKET/releases/{{ Version }}.tgz" "$DIR/package.tgz"
+                - echo "{{ Print }}  $DIR/package.tgz" | sha256sum -c --quiet
+                - mkdir "$DIR/app"; tar -xzf "$DIR/package.tgz" -C "$DIR/app" --no-same-owner
+                - sha256sum < "$DIR/app/ops/server/setup.sh" | cmp -s - /opt/thezeroapp/setup.done || bash "$DIR/app/ops/server/setup.sh"
+                - bash "$DIR/app/ops/server/release.sh" go
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties: { Url: https://token.actions.githubusercontent.com, ClientIdList: [sts.amazonaws.com] }
+  GitHubRole:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 7200
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHub }
+            Action: "sts:AssumeRoleWithWebIdentity"
+            Condition: { StringEquals: { "token.actions.githubusercontent.com:aud": sts.amazonaws.com, "token.actions.githubusercontent.com:sub": !Ref GitHubName } }
+      Policies:
+        - PolicyName: release-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: "s3:PutObject", Resource: [!Sub "${Bucket.Arn}/releases/*", !Sub "${Bucket.Arn}/numbers/pipeline.json"] }
+              - { Effect: Allow, Action: "ssm:SendCommand", Resource: [!Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:document/${Release}", !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Server}"] }
+              - { Effect: Allow, Action: "ssm:GetCommandInvocation", Resource: "*" }
+              - { Effect: Allow, Action: "cloudformation:DescribeStacks", Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/thezeroapp/*" }
+
+  # ───────── alarms: from the server, from outside, and from the bill ─────────
+  Alarms:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref Email }]
+  AlarmsMayBeSent:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Alarms]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: cloudwatch.amazonaws.com }, Action: "sns:Publish", Resource: !Ref Alarms, Condition: { StringEquals: { "aws:SourceAccount": !Ref "AWS::AccountId" } } }]
+  OutsideRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: "sts:AssumeRole" }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+  Outside:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs24.x
+      Handler: index.handler
+      Timeout: 30
+      MemorySize: 128
+      Role: !GetAtt OutsideRole.Arn
+      Environment: { Variables: { SITE: !Sub "https://${Domain}" } }
+      Code:
+        ZipFile: |
+          // Asks from outside whether the real site and its worker are there. Any error is counted by the alarm.
+          exports.handler = async () => {
+            for (const path of ['/health', '/health?worker']) {
+              const r = await fetch(process.env.SITE + path, { signal: AbortSignal.timeout(10000), redirect: 'error' })
+              if (r.status !== 200) throw new Error(path + ' answers ' + r.status)
+            }
+          }
+  OutsideOnce:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties: { FunctionName: !Ref Outside, Qualifier: $LATEST, MaximumRetryAttempts: 0 }
+  OutsideClock:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(5 minutes)
+      State: !If [Watching, ENABLED, DISABLED]
+      Targets: [{ Id: outside, Arn: !GetAtt Outside.Arn }]
+  OutsideMayRun:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref Outside, Action: "lambda:InvokeFunction", Principal: events.amazonaws.com, SourceArn: !GetAtt OutsideClock.Arn }
+  SiteIsGone:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: thezeroapp-site-is-gone
+      AlarmDescription: "Two looks from outside failed. Guide: docs/5-running/4-alarms.md"
+      ActionsEnabled: !If [Watching, true, false]
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref Outside }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref Alarms]
+      OKActions: [!Ref Alarms]
+  Bill:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget: { BudgetName: thezeroapp, BudgetType: COST, TimeUnit: MONTHLY, BudgetLimit: { Amount: !Ref Budget, Unit: USD } }
+      NotificationsWithSubscribers:
+        - { Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }, Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }] }
+        - { Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }, Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }] }
+        - { Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100 }, Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }] }
+
+Outputs:
+  PointYourDomainHere: { Value: !Ref Address, Description: "A records for the domain, www, seller, desk and *.own" }
+  Role: { Value: !GetAtt GitHubRole.Arn, Description: "GitHub, Settings, Variables: AWS_ROLE" }
+  Bucket: { Value: !Ref Bucket }
+  Server: { Value: !Ref Server }
+  Document: { Value: !Ref Release }

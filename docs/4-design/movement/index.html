@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movement and notices on top</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="movement.css">
+<link rel="modulepreload" href="movement.js">
+</head>
+<body>
+<!-- Icons: Phosphor, MIT licence, https://github.com/phosphor-icons/core -->
+<svg hidden>
+<symbol id="x" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+<symbol id="dots" viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></symbol>
+<symbol id="bell" viewBox="0 0 256 256"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></symbol>
+<symbol id="ok" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="chat" viewBox="0 0 256 256"><path d="M216,48H40A16,16,0,0,0,24,64V224a15.84,15.84,0,0,0,9.25,14.5A16.05,16.05,0,0,0,40,240a15.89,15.89,0,0,0,10.25-3.78l.09-.07L83,208H216a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM160,152H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"/></symbol>
+<symbol id="package" viewBox="0 0 256 256"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"/></symbol>
+<symbol id="warning" viewBox="0 0 256 256"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></symbol>
+<symbol id="day" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></symbol>
+<symbol id="rupee" viewBox="0 0 256 256"><path d="M208,80a8,8,0,0,1-8,8H167.85c.09,1.32.15,2.65.15,4a60.07,60.07,0,0,1-60,60H92.69l72.69,66.08a8,8,0,1,1-10.76,11.84l-88-80A8,8,0,0,1,72,136h36a44.05,44.05,0,0,0,44-44c0-1.35-.07-2.68-.19-4H72a8,8,0,0,1,0-16h75.17A44,44,0,0,0,108,48H72a8,8,0,0,1,0-16H200a8,8,0,0,1,0,16H148.74a60.13,60.13,0,0,1,15.82,24H200A8,8,0,0,1,208,80Z"/></symbol>
+<symbol id="phone" viewBox="0 0 256 256"><path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z"/></symbol>
+<symbol id="shop" viewBox="0 0 256 256"><path d="M231.69,93.81,217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.81A7.94,7.94,0,0,0,24,96v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96A7.94,7.94,0,0,0,231.69,93.81ZM88,112a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8H88Zm64,0a24,24,0,0,1-48,0v-8h48Zm64,0a24,24,0,0,1-11.07,20.2,8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48Z"/></symbol>
+<symbol id="orders" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V208a8,8,0,0,0,11.58,7.15L64,200.94l28.42,14.21a8,8,0,0,0,7.16,0L128,200.94l28.42,14.21a8,8,0,0,0,7.16,0L192,200.94l28.42,14.21A8,8,0,0,0,232,208V56A16,16,0,0,0,216,40ZM176,144H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm0-32H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Z"/></symbol>
+</svg>
+<div class="unseen" id="say" role="status"></div>
+<div class="unseen" id="shout" role="alert"></div>
+
+<div class="phone">
+  <div class="shade"></div>
+  <section class="isle" aria-label="Notices">
+    <div class="head"><b></b><button class="quiet all">Put all away</button><button class="quiet fold">Close</button></div>
+  </section>
+
+  <main class="page" tabindex="-1">
+    <div class="row"><div><h1>Good morning, Asha</h1><small>Thursday 7 January</small></div><button class="bell" aria-label="Notices"><svg aria-hidden="true"><use href="#bell"/></svg><b hidden></b></button></div>
+
+    <section class="card"><h2>Notices on top</h2><div class="wrap">
+      <button class="quiet blue" data-show="one">One</button><button class="quiet blue" data-show="five">Five at once</button><button class="quiet blue" data-show="money">Money</button><button class="quiet blue" data-show="buyer">What a buyer sees</button><button class="quiet stop" data-show="danger">Danger</button></div>
+      <small>Swipe it up or to the side, or pull it down.</small></section>
+
+    <section class="card"><div class="row"><div><h2>Riya’s cake</h2><small>Today, 4 to 5 PM<br>Without egg</small></div><img class="thing float" src="files/cake.webp" width="88" height="88" alt="" draggable="false"></div>
+      <button class="go wide" id="ready"><span>Mark ready</span></button>
+      <button class="go wide" id="hand" disabled><span>Hand over</span></button><small id="first">First it must be ready.</small></section>
+
+    <form class="card" id="check" novalidate><label for="code"><b>Code from the buyer</b></label>
+      <div class="row"><input class="field" id="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="why"><button class="go"><span>Check</span></button></div>
+      <p id="why" role="status"></p><small>In this try-out the right code is 1234.</small></form>
+
+    <section class="card"><div class="wrap"><button class="quiet blue" id="sheet">Page from below</button><button class="quiet blue" id="ask">A question</button><button class="quiet stop" id="bin">Delete</button></div>
+      <div class="row"><span id="l1">Answer comments by itself</span><button class="switch" role="switch" aria-checked="false" aria-labelledby="l1"><i></i></button></div>
+      <div class="row"><span id="l2">Less movement</span><button class="switch" id="less" role="switch" aria-checked="false" aria-labelledby="l2"><i></i></button></div></section>
+  </main>
+
+  <nav class="nav" aria-label="Main"><div class="bar glass"><i class="lens"></i>
+    <button aria-current="page"><svg aria-hidden="true"><use href="#ok"/></svg>Today</button><button><svg aria-hidden="true"><use href="#chat"/></svg>Inbox</button><button><svg aria-hidden="true"><use href="#orders"/></svg>Orders</button></div>
+    <button class="pet glass" aria-label="Mimi, your helper"><img src="files/cat-face.webp" width="54" height="54" alt="" draggable="false"></button></nav>
+
+  <div class="toast" hidden><span></span><button>Undo</button></div>
+  <div class="shade veil"></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="st" hidden><div class="grip"><i></i><div class="row"><h2 id="st"></h2><button class="quiet shut">Close</button></div></div><ul></ul></section>
+</div>
+
+<dialog aria-labelledby="dt" aria-describedby="dp"><h2 id="dt"></h2><p id="dp"></p><div class="acts"><button class="no quiet"></button><button class="yes go"><span></span></button></div></dialog>
+
+<template id="note"><article class="note" role="group"><div class="face"><div class="says"><div><small><b></b><span></span></small><button class="name"></button></div></div><div class="acts"></div></div>
+  <div class="extra"><p></p><div class="acts"><button class="quiet later">In 1 hour</button><button class="quiet fewer">Fewer like this</button></div></div>
+  <div class="dots"><button class="dot"><span><b></b><svg aria-hidden="true"><use href="#dots"/></svg></span></button><button class="x" aria-label="Put away"><span><svg aria-hidden="true"><use href="#x"/></svg></span></button></div></article></template>
+<!-- Only for this try-out page. What the app needs is in movement.js -->
+<script type="module">
+import { ui } from './movement.js'
+const { $, root, notice, tell, ask, done, say, shake, buzz, calm, play, move, showSheet, S, less } = ui
+const N = {
+  task: { kind: 'needs', icon: 'package', line: 'To do', when: '3 min ago', title: 'Pack the name hamper', more: 'Kiran collects it today, 4 to 5 PM.', main: { label: 'Mark as done', icon: 'ok', done: 'Packed. Kiran is not told yet' }, second: { label: 'Remind me later', icon: 'bell', later: 'I show it again in 1 hour' } },
+  reply: { kind: 'needs', icon: 'chat', line: 'A reply is ready', title: 'Riya asks for Saturday, 4 PM', more: '“Can I get it by 4? It is for my mother.”', main: { label: 'Read and send', go: 'The chat with Riya opens' }, ends: 'Done. Nothing was sent to Riya' },
+  paid: { kind: 'money', icon: 'rupee', pic: 'coin', line: 'Paid', title: 'Fatima paid ₹800', stay: 6, more: 'Half of ₹1,600. The rest when she collects it.', main: { label: 'See the order', go: 'The order of Fatima opens' } },
+  yes: { kind: 'info', icon: 'day', line: 'New date', title: 'Pooja said yes to Sunday', stay: 6, main: { label: 'See Sunday', go: 'Sunday opens in the calendar' } },
+  off: { kind: 'trouble', icon: 'warning', line: 'Connection ended', title: 'Instagram is not connected', stay: 12, more: 'New messages from there do not reach you until you connect it again.', main: { label: 'Connect again', go: 'The page for Instagram opens' }, ends: 'Put away. Today still shows it until Instagram is connected' },
+  ready: { kind: 'buyer', icon: 'package', pic: 'gift', line: 'Asha’s Bakery', title: 'Your cake is ready', more: 'Collect it until 7 PM. Show your code at the door.', main: { label: 'Show my code', go: 'Your code opens' }, second: { label: 'The way', go: 'The map opens' } },
+  danger: { kind: 'danger', icon: 'warning', line: 'Somebody may be ill', when: '1 min ago', title: 'Kiran: “My son is vomiting after the cake”', main: { label: 'Open the chat', go: 'The chat with Kiran opens, careful words are ready' }, second: { label: 'Call Kiran', icon: 'phone', go: 'The phone opens' } },
+}
+const show = { one: ['task'], five: ['yes', 'paid', 'off', 'reply', 'task'], money: ['paid'], buyer: ['ready'], danger: ['danger'] }
+document.addEventListener('click', e => { const keys = show[e.target.closest('[data-show]')?.dataset.show]; keys?.forEach(k => notice({ ...N[k] })) })
+
+const ready = $('#ready')
+const handOver = on => { $('#hand').disabled = !on; $('#first').textContent = on ? 'Ask for the code below.' : 'First it must be ready.' }
+$('#hand').onclick = () => $('form input').focus()
+ready.onclick = () => {
+  if (ready.ariaBusy === 'true' || ready.className.includes('green')) return
+  ready.ariaBusy = 'true'; ready.firstElementChild.innerHTML = '<i class="spin"></i>Saving'; say('Saving')
+  setTimeout(() => { ready.ariaBusy = 'false'; done(ready, 'Ready'); handOver(true); buzz(15); tell('Riya gets the message in 10 seconds', () => { ready.className = 'go wide'; ready.firstElementChild.textContent = 'Mark ready'; handOver(false) }) }, 900)
+}
+const code = $('#code'), why = $('#why'); let tries = 5
+$('#check').onsubmit = e => {
+  e.preventDefault(); const good = code.value === '1234'
+  code.ariaInvalid = String(!good); why.className = good ? 'good' : 'bad'
+  if (good) { why.textContent = 'Right. Give it to Riya.'; done($('#check button'), 'Right'); return code.blur() }
+  tries = Math.max(tries - 1, 0); why.textContent = tries ? `This code does not fit. ${tries} tries left.` : 'Locked. Call us, and we open it with you.'
+  shake(code); buzz(40); code.select(); code.disabled = !tries
+}
+code.oninput = () => { code.ariaInvalid = 'false'; why.textContent = '' }
+document.querySelectorAll('[role=switch]').forEach(b => b.onclick = () => { const on = b.ariaChecked !== 'true'; b.ariaChecked = String(on); if (b.id === 'less') root.classList.toggle('calm', on) })
+const follow = () => $('#less').ariaChecked = String(calm()); less.addEventListener('change', follow); follow()
+$('#sheet').onclick = () => showSheet('Sunday 10 January', [['10 AM, Pooja', 'Chocolate cake, without egg'], ['4 PM, Kiran', 'Name hamper'], ['6 PM, Fatima', 'Cupcakes, 12 pieces']])
+$('#ask').onclick = () => ask({ title: 'Ask Pooja for Sunday?', text: 'Saturday stays until she says yes.', yes: 'Ask Pooja', no: 'Not now' }, () => tell('Pooja is asked', () => tell('Not asked. Saturday stays')))
+$('#bin').onclick = () => ask({ title: 'Delete this item?', text: 'Its photos are deleted too. This cannot be undone. Orders you already have stay.', yes: 'Delete it', no: 'Keep it', grave: true }, () => tell('Deleted'))
+document.querySelectorAll('.bar button').forEach((b, i, all) => b.onclick = () => { all.forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'page'); $('.lens').style.transform = `translateX(${i * 100}%)` })
+$('.pet').onclick = () => { play($('.pet img'), { transform: ['none', 'scale(1.1,.88)', 'translateY(-10px) scale(.97,1.04)', 'none'] }, 420); tell('Mimi listens') }
+const thing = $('.thing') // the 3D picture turns a little towards the mouse
+thing.onpointermove = e => { if (calm() || e.pointerType !== 'mouse') return; const r = thing.getBoundingClientRect(); thing.style.transform = `perspective(400px) rotateY(${((e.clientX - r.x) / r.width - .5) * 24}deg) rotateX(${(.5 - (e.clientY - r.y) / r.height) * 24}deg)` }
+thing.onpointerleave = () => move(thing, 'none', 1, S.bounce)
+</script>
+</body>
+</html>

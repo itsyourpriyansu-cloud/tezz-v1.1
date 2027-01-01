@@ -1,0 +1,42 @@
+name: Pipeline numbers
+
+# After every test run and release: how often green, and how long. The result goes to this run's page and to our numbers page.
+on:
+  workflow_run:
+    workflows: [Tests, Release]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+
+concurrency:
+  group: numbers
+  cancel-in-progress: true
+
+jobs:
+  count:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24, package-manager-cache: false }
+      - name: Count the last 30 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '30 days ago' +%F)
+          gh run list --repo "$GITHUB_REPOSITORY" --created ">=$since" --limit 500 --json name,conclusion,event,startedAt,updatedAt > runs.json
+          node ops/numbers/pipeline.mjs runs.json pipeline.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: vars.AWS_ROLE != ''
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: ap-south-1
+      - if: vars.AWS_ROLE != ''
+        run: |
+          bucket=$(aws cloudformation describe-stacks --stack-name thezeroapp --query "Stacks[0].Outputs[?OutputKey=='Bucket'].OutputValue" --output text)
+          aws s3 cp --only-show-errors pipeline.json "s3://$bucket/numbers/pipeline.json"

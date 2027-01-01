@@ -1,0 +1,83 @@
+@font-face { font-family: Geist; src: url(files/Geist-Variable.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
+:root {
+  --page: #F6F5F4; --ink: #1A1918; --soft: #615D59; --line: #E6E4E1; --groove: #EEECE9;
+  /* movement.js replaces these with the real springs */
+  --snap: cubic-bezier(.34, 1.56, .64, 1); --snap-ms: .3s;
+  --bounce: cubic-bezier(.34, 1.56, .64, 1); --bounce-ms: .5s;
+}
+* { box-sizing: border-box; margin: 0 }
+body { min-height: 100svh; display: grid; place-items: center; background: #E9E6E1; color: var(--ink); font: 400 16px/22px Geist, system-ui, sans-serif }
+button, input { font: inherit; color: inherit }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+svg { width: 22px; height: 22px; fill: currentColor; flex: none }
+h1 { font-size: 24px; line-height: 30px; letter-spacing: -.02em } h2 { font-size: 18px; line-height: 24px }
+h1, h2, b { font-weight: 600 } small { font-size: 14px; line-height: 20px; color: var(--soft) }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.phone { position: relative; isolation: isolate; width: 100%; height: 100svh; overflow: hidden; background: var(--page) }
+.page { height: 100%; overflow-y: auto; scrollbar-width: none; padding: calc(20px + env(safe-area-inset-top)) 16px 120px; display: grid; align-content: start; gap: 16px }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 16px; display: grid; gap: 12px }
+.row { display: flex; align-items: center; gap: 12px } .row > :first-child { flex: 1; min-width: 0 }
+.wrap { display: flex; flex-wrap: wrap; gap: 8px }
+
+/* press and hover: one rule for every button */
+button { transition: scale var(--snap-ms) var(--snap), translate var(--snap-ms) var(--snap) }
+button:active { scale: .94; transition-duration: .09s; transition-timing-function: ease-out }
+.wide:active { scale: .97 }
+@media (hover: hover) { .go:not(:disabled):hover, .quiet:hover { translate: 0 -2px } .go:not(.wide, :disabled):hover, .quiet:hover { scale: 1.02 } .go:not(.wide):active, .quiet:active { scale: .94 } .wide:hover:active { scale: .97 } }
+
+/* glass in a groove, from file 2 */
+.go { --a: #0B74D6; --b: #0A66BE; --rim: #0857A5; --glow: #8FD6FF; padding: 3px; border-radius: 24px; background: var(--groove); box-shadow: inset 0 1px 2px #1a191822, 0 8px 14px -8px var(--rim) }
+.go > span { position: relative; display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 38px; padding: 0 16px; border-radius: 21px; font-weight: 600; color: #fff; background: linear-gradient(var(--a), var(--b)); box-shadow: inset 0 0 0 1px var(--rim), inset 0 4px 5px -2px color-mix(in srgb, var(--glow) 75%, transparent), inset 0 -4px 5px -2px color-mix(in srgb, var(--glow) 50%, transparent) }
+.go:not(:disabled):active > span { background: var(--b); box-shadow: inset 0 3px 6px #0006 }
+.go.green { --a: #1E8449; --b: #17703C; --rim: #125A30; --glow: #A6F0C0 } .go.red { --a: #CF2B38; --b: #BE1F2D; --rim: #96131F; --glow: #FFB9BE }
+.go:disabled { box-shadow: inset 0 1px 2px #1a191822; cursor: default } .go:disabled > span { background: #E5E3E0; color: #625E59; box-shadow: none }
+.wide { width: 100% } .wide > span { min-height: 44px }
+.quiet { min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; justify-content: center; background: linear-gradient(#fff, #F6F5F4); box-shadow: inset 0 0 0 1px #DDDAD6, inset 0 2px 1px #fff, 0 3px 6px -3px #1a191833 }
+.quiet:active { background: var(--groove); box-shadow: inset 0 2px 4px #1a191826 }
+.quiet.blue { color: #0A5296 } .quiet.stop { color: #A81E2B }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid; border-right-color: transparent; animation: spin .8s linear infinite } @keyframes spin { to { rotate: 1turn } }
+.tick { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: draw .3s .06s ease-out backwards } @keyframes draw { from { stroke-dashoffset: 1 } }
+.bit { position: fixed; z-index: 9; width: 8px; height: 8px; border-radius: 3px; pointer-events: none }
+
+.switch { width: 58px; height: 44px; padding: 6px 0 } .switch i { display: block; height: 32px; padding: 3px; border-radius: 16px; background: #C9C5C0; box-shadow: inset 0 1px 3px #1a191833; transition: background .15s }
+.switch i::after { content: ""; display: block; width: 26px; height: 26px; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px #1a191855; transition: transform var(--snap-ms) var(--snap) }
+.switch[aria-checked=true] i { background: #1E8449 } .switch[aria-checked=true] i::after { transform: translateX(26px) }
+.field { width: 100%; height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #F1F0EE; box-shadow: inset 0 1px 2px #1a191826; letter-spacing: .3em } .field[aria-invalid=true] { background: #FDE8E8; outline: 2px solid #A81E2B }
+#why { min-height: 20px } .bad { color: #A81E2B } .good { color: #17653A }
+.thing { width: 88px; height: 88px; flex: none; touch-action: pan-y } .float { animation: float 2.4s ease-in-out 3 } .weak .float { animation: none } @keyframes float { 25% { translate: 0 -4px } 75% { translate: 0 4px } }
+
+/* notices on top */
+.isle { position: absolute; z-index: 5; inset: 0 0 auto; margin: auto; width: min(100%, 420px); padding: calc(18px + env(safe-area-inset-top)) 10px 0; display: grid; pointer-events: none }
+.isle.open { inset: 0 auto; left: 50%; translate: -50%; overflow-y: auto; overscroll-behavior: contain; align-content: start; pointer-events: auto }
+.note { --c: #0A5296; position: relative; grid-area: 2 / 1; transform-origin: 50% 0; will-change: transform; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none }
+.open .note { touch-action: pan-y }
+.needs { --c: #6B4E00 } .money { --c: #17653A } .buyer { --c: #9C1F7D } .trouble, .danger { --c: #A81E2B }
+.face { height: 100%; padding: 14px 10px 10px; border: 6px solid #fff; border-radius: 30px; background: linear-gradient(#F8F7F6, #F1F0EE); box-shadow: 0 0 0 1px #1a191812, 0 12px 26px -10px #1a191855; display: grid; align-content: space-between; gap: 12px }
+.under .face { box-shadow: 0 0 0 1px #1a191814, 0 6px 10px -6px #1a191840 } .says, .acts { transition: opacity .15s } .under :is(.says, .acts) { opacity: 0 }
+.danger .face { border-color: #A81E2B; background: #FDE8E8 }
+.says { display: flex; gap: 12px; align-items: center; min-width: 0; padding: 0 2px } .says > svg, .says > img { width: 40px; height: 40px; color: var(--c); flex: none } .says > div { min-width: 0 }
+.open .says > img, .says > img + svg { display: none } .open .says > img + svg { display: block }
+.says small b { color: var(--c) } .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 0; text-align: left; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; border-radius: 6px } .name:active { scale: 1 }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between } .acts > :only-child { margin-left: auto }
+.note .acts button { font-size: 14px; line-height: 20px } .note .quiet, .note .go > span { padding: 0 10px; gap: 6px } .note .acts svg { width: 20px; height: 20px }
+.dots { position: absolute; top: -12px; right: 2px; display: flex }
+.dots button { position: relative; width: 44px; height: 44px; margin: -8px -4px; display: grid; place-items: center; border-radius: 22px }
+.dots span { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 28px; height: 28px; padding: 0 5px; border: 3px solid #fff; border-radius: 14px; background: #7A7671 padding-box; color: #fff; font-size: 12px; line-height: 16px; font-weight: 600; box-shadow: 0 1px 4px #1a191833 } .dots svg { width: 18px; height: 18px } .x { transform-origin: 50% 200% } .x span { padding: 0 } .dot svg { scale: 1.5 } .dots .many { width: auto; min-width: 54px }
+.extra { position: absolute; z-index: -1; inset: calc(100% - 24px) 14px auto; padding: 34px 14px 12px; border-radius: 0 0 24px 24px; background: #fff; box-shadow: 0 0 0 1px #1a191812, 0 12px 26px -10px #1a191855; display: grid; gap: 10px; visibility: hidden; opacity: 0 } .full .extra { visibility: visible }
+.head { grid-area: 1 / 1; display: flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 6px 6px 6px 18px; border-radius: 28px; background: var(--page); visibility: hidden } .head b { flex: 1 } .open .head { visibility: visible } .isle:not(.open) .head { display: none }
+.shade { position: absolute; z-index: 4; inset: 0; background: #1a191873; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s } .shade.on { opacity: 1; visibility: visible }
+
+.nav { position: absolute; z-index: 2; inset: auto 16px calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px }
+.glass { background: linear-gradient(#ffffff8f, #ffffffa6); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 0 0 1px #ffffffb3, inset 0 2px 3px #fff, 0 12px 28px -10px #1a19184d } .weak .glass { background: #ffffffeb; -webkit-backdrop-filter: none; backdrop-filter: none }
+.bar { position: relative; flex: 1; height: 58px; padding: 4px; border-radius: 29px; display: grid; grid-template-columns: repeat(3, 1fr) } .bar button { position: relative; font-size: 12px; line-height: 16px; display: grid; place-content: center; justify-items: center; color: #45423F; border-radius: 25px } .bar button[aria-current] { font-weight: 600; color: var(--ink) }
+.lens { position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 3); border-radius: 25px; background: #ffffffd9; box-shadow: inset 0 -2px 4px #1a191812, 0 3px 8px -2px #1a191833; transition: transform .45s cubic-bezier(.3, 1.35, .5, 1) }
+.pet { width: 58px; height: 58px; padding: 2px; border-radius: 29px } .pet img { display: block; width: 54px; height: 54px; transform-origin: 50% 90% }
+.bell { position: relative; width: 44px; height: 44px; border-radius: 22px; background: var(--groove); display: grid; place-items: center } .bell b { position: absolute; top: -3px; right: -3px; min-width: 20px; padding: 2px 5px; border-radius: 10px; background: #FBD95B; font-size: 12px; line-height: 16px }
+.toast { position: absolute; z-index: 3; inset: auto 16px calc(86px + env(safe-area-inset-bottom)); min-height: 56px; padding: 6px 6px 6px 18px; border-radius: 28px; background: #1F1E1C; color: #fff; display: flex; align-items: center; gap: 12px } .toast span { flex: 1 } .toast button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #ffffff24; font-weight: 600 } .toast :focus-visible { outline-color: #fff }
+.sheet { position: absolute; z-index: 4; inset: auto 0 0; max-height: 80%; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: #fff; display: grid; gap: 12px } .sheet::after { content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 80px; background: #fff }
+.grip { touch-action: none; cursor: grab; padding: 10px 0 0; display: grid; gap: 6px } .grip i { justify-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9C5C0 } .sheet ul { padding: 0; list-style: none; overflow-y: auto } .sheet li { padding: 10px 0; border-bottom: 1px solid var(--line) } .sheet li small { display: block }
+dialog { margin: auto; width: min(340px, 100% - 32px); border: 0; border-radius: 28px; padding: 22px; color: var(--ink); background: #fff } dialog[open] { display: grid; gap: 12px } dialog::backdrop { background: #1a191873 } dialog .acts { margin-top: 6px }
+[hidden] { display: none !important }
+@media (min-width: 700px) { .phone { width: 393px; height: min(780px, 100svh - 32px); border-radius: 46px; box-shadow: 0 0 0 9px #1B1A19 } }
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important } .calm button:active, .calm button:hover { scale: none !important; translate: none !important }
