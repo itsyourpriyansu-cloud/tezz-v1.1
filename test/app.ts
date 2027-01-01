@@ -1,4 +1,5 @@
 // The whole app on this computer, with a pretend bank and pretend phones, and visitors who use it like a browser would.
+import { mkdirSync } from 'node:fs'
 import { request } from 'node:http'
 import { freshDatabase, ownerQuery, startDatabase } from './database.ts'
 import { PretendBank } from './pretend/bank.ts'
@@ -16,6 +17,7 @@ export async function startApp(name: string, port = 0, models = false, through =
   startDatabase()
   process.env.NODE_ENV = 'test'
   process.env.LIMIT_TIMES ??= '1000'
+  mkdirSync(process.env.PHOTO_FOLDER ?? '.local/photos', { recursive: true })      // the real server has it from its setup
   process.env.DATABASE_URL = await through(await freshDatabase(name))
   // Only now, because the settings are read when the first file of the app is loaded.
   const { startServer } = await import('../src/http/server.ts'), db = await import('../src/core/db.ts')
