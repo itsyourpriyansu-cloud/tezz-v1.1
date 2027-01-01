@@ -22,8 +22,9 @@ jobs:
       - name: No key in the files, no broken link in the documents
         run: node ops/check-release.mjs project
       - name: The running tools
+        shell: bash                 # stops when shellcheck finds something, and shows it on the page of the run
         run: |
-          shellcheck -S warning ops/*.sh ops/server/*.sh
+          shellcheck -S warning -f gcc ops/*.sh ops/server/*.sh | sed -E 's/^([^:]+):([0-9]+):[0-9]+: (.*)$/::error file=\1,line=\2::\3/'
           node --test "ops/test/*.test.mjs"
 
   app:
