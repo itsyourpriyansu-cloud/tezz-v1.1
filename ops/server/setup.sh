@@ -147,12 +147,16 @@ cat > /etc/caddy/Caddyfile <<EOF
 	handle_errors 502 503 504 {
 		header Cache-Control "no-store"
 		header Retry-After "15"
-		@api path /api/*
-		respond @api "{\"error\":\"BUSY\",\"words\":\"We are back in a moment. Please try again, nothing is done twice.\"}" 503
-		root * $BASE/down
-		rewrite * /index.html
-		file_server {
-			status 503
+		# Two blocks, because Caddy does "rewrite" before "respond", and then /api/ would never match.
+		handle /api/* {
+			respond "{\"error\":\"BUSY\",\"words\":\"We are back in a moment. Please try again, nothing is done twice.\"}" 503
+		}
+		handle {
+			root * $BASE/down
+			rewrite * /index.html
+			file_server {
+				status 503
+			}
 		}
 	}
 	log {

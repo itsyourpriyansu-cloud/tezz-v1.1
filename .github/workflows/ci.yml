@@ -32,11 +32,15 @@ jobs:
           curl -1fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
           curl -1fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | sudo tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
           sudo apt-get update -q; sudo apt-get install -yq caddy
-          sed -n '/^cat > .etc.caddy.Caddyfile <<EOF$/,/^chown caddy:caddy /p' ops/server/setup.sh > /tmp/door.sh
-          sudo DOMAIN=shop.localhost DATA=/tmp/data BASE=/tmp/base HASH="$(caddy hash-password --plaintext only-a-test)" bash -euo pipefail /tmp/door.sh
+          sed -n '/^install -d -m 755 "$BASE.down"$/,/^chown caddy:caddy /p' ops/server/setup.sh > /tmp/door.sh
+          sudo DOMAIN=shop.localhost DATA=/srv/data BASE=/srv/base HASH="$(caddy hash-password --plaintext only-a-test)" bash -euo pipefail /tmp/door.sh
           sudo systemctl reload-or-restart caddy
           sleep 3
-          curl -sSk --resolve shop.localhost:443:127.0.0.1 https://shop.localhost/api/shops | tee /dev/stderr | grep -q '"error":"BUSY"'
+          ask() { curl -sSk --resolve shop.localhost:443:127.0.0.1 -w ' %{http_code}' "https://shop.localhost$1"; }
+          ask /api/shops > /tmp/api & ask / > /tmp/page & wait
+          cat /tmp/api /tmp/page
+          grep -q '"error":"BUSY".* 503$' /tmp/api
+          grep -q '<h1>Back in a moment</h1>' /tmp/page; grep -q ' 503$' /tmp/page
 
   app:
     name: The app

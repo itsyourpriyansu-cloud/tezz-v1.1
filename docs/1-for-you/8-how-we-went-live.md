@@ -177,6 +177,7 @@ Nobody has a day without these. The difference is to notice them.
 | A test was green on your PC and red at GitHub | Your PC hides things. Only a fresh computer tells the truth |
 | The file of the front door had a fault that no test had seen | Let the real program check its own file. Now GitHub does that each time |
 | The check read the settings but never started the program | "The file is right" and "it runs" are two things. Test the second one |
+| The new test found a second fault: with the app down, the app's own pages got an empty answer, not "We are back in a moment" | Test the bad day too, not only the good one. And when a test is red, do not release "just this once" |
 
 ## Rules worth keeping
 
