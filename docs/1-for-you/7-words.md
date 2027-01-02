@@ -19,3 +19,5 @@
 | Pipeline | The fixed road of a new version: tests, package, server, look after it |
 | Alarm | An email to your phone, when something needs you |
 | ADR | A decision written down, with the reason |
+
+Next: [how we went live](8-how-we-went-live.md)

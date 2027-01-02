@@ -11,6 +11,7 @@ Sellers on WhatsApp and Instagram get a page, a calendar and one inbox. The AI p
 | To understand it all, in 20 minutes | [What we build](docs/1-for-you/1-what-we-build.md), then follow "Next" |
 | To know what is built and what comes next | [Order of work](docs/1-for-you/4-order-of-work.md) |
 | To see what waits for you | [Only you can do](docs/1-for-you/6-only-you-can-do.md), [still open](docs/1-for-you/5-decisions.md#still-open) |
+| To learn how the site got onto a server, and what is behind it | [How we went live](docs/1-for-you/8-how-we-went-live.md) |
 | To see how something happens, step by step | [Maps](docs/3-maps/README.md) |
 | To build | [The app as it is built](docs/2-system/architecture.md), then [the system](docs/2-system/README.md) |
 | To try it on this PC | `npm ci`, then `npm run try` |

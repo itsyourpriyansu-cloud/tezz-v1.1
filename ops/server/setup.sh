@@ -225,6 +225,7 @@ http:// {
 }
 EOF
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+chown caddy:caddy /var/log/caddy/visits.log                      # the check makes it as root, and then Caddy could not open it
 
 # ───────── our programs ─────────
 # 169.254.169.254 gives out this server's rights at AWS. The app never needs them, so it cannot ask.
