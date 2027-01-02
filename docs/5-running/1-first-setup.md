@@ -26,6 +26,19 @@ For the first test you do **not** need Meta, Cashfree or a company. You need the
 
 **Tell the testers** that it is a test, and take only orders you can also bake without the app.
 
+### Without a domain, on the free plan
+
+Your choice of 2 January 2027 for the first test. Steps 1 (only the paid plan) and 2, C3 and D fall away.
+
+| | |
+|---|---|
+| In C4 | `Domain` = `test`, `ServerType` = `t3.small`, `SecondPlace` = `no` |
+| The address | Made from the server's own number: `https://1.2.3.4.sslip.io` for buyers, `https://seller.1.2.3.4.sslip.io`, `https://desk.1.2.3.4.sslip.io`. The number stands in the Outputs as `PointYourDomainHere`. sslip.io is a free service of others: if it is down, the test is down |
+| What it costs | Nothing from your card. About 23 dollars a month go from the credit of 100 dollars |
+| **When it ends** | **20 February 2027, or when the credit is used up. Change to the paid plan before that (C2), or AWS closes the account with the site in it** |
+| Later with the real domain | Buy it and do D. On the server: `sudo sed -i 's/^DOMAIN=.*/DOMAIN=thezeroapp.store/' /etc/thezeroapp/server.env; sudo rm /opt/thezeroapp/setup.done`. Then a release. Old links stop working, and everybody signs in again |
+| Throwing the test away | Deleting the stack leaves the server, its address and the copies, on purpose, and they go on costing. Delete these three by hand, in EC2 and S3 |
+
 ## A. On your PC
 
 **A1.** Programs: Git, Node 24 and PostgreSQL 18.

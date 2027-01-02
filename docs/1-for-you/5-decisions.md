@@ -15,6 +15,7 @@ What you have decided, in one place. A new decision gets a new line. Nothing is 
 | Buyers: `thezeroapp.store/<shop>`. Sellers: `seller.thezeroapp.store/<shop>` | 1 Jan 2027 |
 | A seller may use their own domain | 1 Jan 2027 |
 | Free for now. No price until you decide | 31 Dec 2026 |
+| The first test runs without a domain, on a free address made from the server's number | 2 Jan 2027 |
 
 ## Orders
 

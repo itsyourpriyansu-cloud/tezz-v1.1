@@ -5,7 +5,8 @@ Parameters:
   Domain:
     Type: String
     Default: thezeroapp.store
-    AllowedPattern: "^[a-z0-9-]+(\\.[a-z0-9-]+)+$"
+    Description: Or the word test. Then the address is made from the server's own number, like 1.2.3.4.sslip.io, and no domain is needed
+    AllowedPattern: "^(test|[a-z0-9-]+(\\.[a-z0-9-]+)+)$"
   Email:
     Type: String
     Description: Alarms and bills are sent here. AWS asks you to confirm it once
@@ -21,7 +22,8 @@ Parameters:
   ServerType:
     Type: String
     Default: t3a.small
-    AllowedValues: [t3a.small, t3a.medium, t3a.large]
+    AllowedValues: [t3a.small, t3a.medium, t3a.large, t3.small]
+    Description: The free plan of AWS takes only t3.small from this list. On the paid plan t3a.small is the same for less money
   ServerImage:
     Type: AWS::EC2::Image::Id
     Default: ami-01545e17d67f713fd
@@ -38,6 +40,7 @@ Parameters:
     Description: Copies also go to Hyderabad. First make the stack of ops/aws/second-place.yml there
 
 Conditions:
+  Test: !Equals [!Ref Domain, "test"]
   Second: !Equals [!Ref SecondPlace, "yes"]
   Watching: !Equals [!Ref WatchFromOutside, "yes"]
 
@@ -131,14 +134,16 @@ Resources:
       BlockDeviceMappings: [{ DeviceName: /dev/sda1, Ebs: { VolumeType: gp3, VolumeSize: 30, Encrypted: true, DeleteOnTermination: false } }]
       Tags: [{ Key: Name, Value: thezeroapp }]
       UserData:
-        Fn::Base64: !Sub |
-          #!/bin/bash
-          set -eu
-          apt-get update -q; apt-get install -yq unzip curl
-          curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/aws.zip
-          cd /tmp && unzip -q aws.zip && ./aws/install
-          install -d -m 755 /etc/thezeroapp
-          printf 'REGION=%s\nBUCKET=%s\nTOPIC=%s\nDOMAIN=%s\n' '${AWS::Region}' '${Bucket}' '${Alarms}' '${Domain}' > /etc/thezeroapp/server.env
+        Fn::Base64: !Sub
+          - |
+            #!/bin/bash
+            set -eu
+            apt-get update -q; apt-get install -yq unzip curl
+            curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/aws.zip
+            cd /tmp && unzip -q aws.zip && ./aws/install
+            install -d -m 755 /etc/thezeroapp
+            printf 'REGION=%s\nBUCKET=%s\nTOPIC=%s\nDOMAIN=%s\n' '${AWS::Region}' '${Bucket}' '${Alarms}' '${Name}' > /etc/thezeroapp/server.env
+          - Name: !If [Test, !Sub "${Address}.sslip.io", !Ref Domain]
   Address:
     Type: AWS::EC2::EIP
     DeletionPolicy: Retain
@@ -229,7 +234,7 @@ Resources:
       Timeout: 30
       MemorySize: 128
       Role: !GetAtt OutsideRole.Arn
-      Environment: { Variables: { SITE: !Sub "https://${Domain}" } }
+      Environment: { Variables: { SITE: !If [Test, !Sub "https://${Address}.sslip.io", !Sub "https://${Domain}"] } }
       Code:
         ZipFile: |
           // Asks from outside whether the real site and its worker are there. Any error is counted by the alarm.
