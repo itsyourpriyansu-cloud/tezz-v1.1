@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import { type App, startApp, type Visitor } from './app.ts'
 import { askDeletion } from './pretend/instagram.ts'
+import { typed } from './pretend/typed.ts'
 import { BUYER, HELPER, openShop, order, OTHER, OWNER, type Shop } from './world.ts'
 
 Object.assign(process.env, { META_APP_ID: '1', META_APP_SECRET: 'only-for-tests', META_FACEBOOK_LOGIN: '2', META_WHATSAPP_LOGIN: '3' })
@@ -283,4 +284,13 @@ test('the real ways ask Meta as its documents say', async () => {
     answers.push({ error: { code: 2 } })
     await assert.rejects(w.toPerson(a, '91', 'x'), /NO_CLEAR_ANSWER/)
   } finally { globalThis.fetch = real }
+})
+
+test('a line typed in the try-out is signed like news from Meta, and anything else is no news', () => {
+  const places = { instagram: app.instagram, facebook: fb(), whatsapp: wa() }
+  for (const no of ['hello there', 'comment kiran', 'insta']) assert.equal(typed(no, places), undefined)
+  app.instagram.feed = [{ id: 'p1', words: 'Cake', at: new Date() }]
+  for (const [line, side] of [['comment kiran Price?', app.instagram], ['insta kiran Price?', app.instagram], ['facebook farah Open?', fb()], ['whatsapp lata Hello', wa()]] as const) {
+    assert.equal(side.read(...typed(line, places)!)?.length, 1, line)
+  }
 })

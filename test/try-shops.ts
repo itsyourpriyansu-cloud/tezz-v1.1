@@ -1,6 +1,7 @@
 // The two shops of the try-out, filled like real ones. Photos come from .local/try-photos by their name. A photo that is not there is left out.
 import { existsSync, readFileSync } from 'node:fs'
-import type { Shop } from './world.ts'
+import type { Visitor } from './app.ts'
+import { BUYER, order, paid, type Shop, soon } from './world.ts'
 
 const folder = '.local/try-photos', JPEG = { 'content-type': 'image/jpeg' }
 async function photo({ seller, at }: Shop, name: string, what: 'item' | 'logo' = 'item') {
@@ -55,3 +56,23 @@ export const fillGifts = (shop: Shop) => fill(shop,
     answers: [{ topic: 'design', question: 'Can I see it before you make it?', answer: 'Yes. We send you a picture first, and we start after your yes.' },
       { topic: 'other_cities', question: 'Do you send it to other cities?', answer: 'Yes, by courier to all of India. It takes 3 to 6 days.' }] },
   'gift-logo', 'gift-cover')
+
+/** Days at the bakery: orders in every state, a wish for a price, talks and two offers. Gives back the orders' own addresses. */
+export async function fillDays(buyer: Visitor, cakes: Shop) {
+  const phone = (n: number) => `+9198000000${10 + n}`, paidAt: string[] = []
+  for (const [n, [name, day, hour, words]] of ([['Riya Sharma', 2, '17:00', 'Happy birthday Asha'], ['Arjun Rao', 2, '12:00', 'Congratulations Nikhil'], ['Sana Khan', 4, '18:00', 'Eid Mubarak'], ['Dev Patel', 6, '11:00', 'No words']] as const).entries()) {
+    const at = await order(buyer, cakes, { name, phone: phone(n), day: soon(day), hour, items: [{ sizeId: cakes.size, answers: { choice_1: n % 2 ? 'Without egg' : 'With egg', words, ...(n ? {} : { allergy: 'My son is allergic to nuts' }) } }] })
+    paidAt.push(at)
+    if (n < 3) await paid(buyer, cakes, at)
+  }
+  await buyer.post(`${paidAt[3]}/bill`)
+  await buyer.post(`${paidAt[3]}/paid`, { ref: '412345678901' })
+  await buyer.post(`/api/shop/crumbstudio/prices`, { screenKey: crypto.randomUUID(), name: 'Kavya Nair', phone: BUYER, wish: 'A two tier cake with fresh flowers for 40 people, in pink and white', day: soon(12) })
+  await buyer.post(`/api/shop/crumbstudio/chat`, { name: 'Tara Iyer', phone: phone(8), text: 'Hi, can you make a cake without sugar?', key: crypto.randomUUID() })
+  for (const [n, name, text] of [[9, 'Meena Joshi', 'How much is the chocolate cake?'], [10, 'Arjun Nair', 'Hello, what time are you open?'], [11, 'Sana Khan', 'eggless milega kya?'], [12, 'Divya Menon', 'I feel so sad today']] as const)
+    await buyer.post(`/api/shop/crumbstudio/chat`, { name, phone: phone(n), text, key: crypto.randomUUID() })
+  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+  await cakes.seller.post(`${cakes.at}/offers`, { name: 'New Year', kind: 'percent', value: 10, from: inDays(0), until: inDays(6) })
+  await cakes.seller.post(`${cakes.at}/offers`, { name: 'Hello', kind: 'rupees', value: 20_000, code: 'HELLO200', leastPaise: 100_000, from: inDays(0), until: inDays(30) })
+  return paidAt
+}

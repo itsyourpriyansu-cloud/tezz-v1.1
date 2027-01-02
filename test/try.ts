@@ -1,9 +1,11 @@
 // The real app on this computer, with a pretend bank, pretend phones and two shops. Only for looking and trying: npm run try
 // Sign-in codes are written here in the window. The shops are filled in try-shops.ts.
 import { watch } from 'node:fs'
+import { createInterface } from 'node:readline'
 import { startApp } from './app.ts'
-import { fillBakery, fillGifts } from './try-shops.ts'
-import { bag, BUYER, HELPER, openShop, order, OTHER, OWNER, paid, soon } from './world.ts'
+import { HOW, typed } from './pretend/typed.ts'
+import { fillBakery, fillDays, fillGifts } from './try-shops.ts'
+import { bag, HELPER, openShop, OTHER, OWNER, soon } from './world.ts'
 
 // Two people can look at the same time: $env:TRY=2; npm run try   The second copy has its own port and its own data, and no AI models, because they need memory.
 const second = process.env.TRY === '2', port = second ? 8797 : 8787
@@ -20,28 +22,14 @@ await fillBakery(cakes)
 await fillGifts(gifts)
 await cakes.seller.post(`${cakes.at}/helpers`, { phone: HELPER, name: 'Meena' })
 
-const buyer = app.visitor('buyer'), phone = (n: number) => `+9198000000${10 + n}`, paidAt: string[] = []
-for (const [n, [name, day, hour, words]] of ([['Riya Sharma', 2, '17:00', 'Happy birthday Asha'], ['Arjun Rao', 2, '12:00', 'Congratulations Nikhil'], ['Sana Khan', 4, '18:00', 'Eid Mubarak'], ['Dev Patel', 6, '11:00', 'No words']] as const).entries()) {
-  const at = await order(buyer, cakes, { name, phone: phone(n), day: soon(day), hour, items: [{ sizeId: cakes.size, answers: { choice_1: n % 2 ? 'Without egg' : 'With egg', words, ...(n ? {} : { allergy: 'My son is allergic to nuts' }) } }] })
-  paidAt.push(at)
-  if (n < 3) await paid(buyer, cakes, at)
-}
-await buyer.post(`${paidAt[3]}/bill`)
-await buyer.post(`${paidAt[3]}/paid`, { ref: '412345678901' })
-await buyer.post(`/api/shop/crumbstudio/prices`, { screenKey: crypto.randomUUID(), name: 'Kavya Nair', phone: BUYER, wish: 'A two tier cake with fresh flowers for 40 people, in pink and white', day: soon(12) })
-await buyer.post(`/api/shop/crumbstudio/chat`, { name: 'Tara Iyer', phone: phone(8), text: 'Hi, can you make a cake without sugar?', key: crypto.randomUUID() })
-for (const [n, name, text] of [[9, 'Meena Joshi', 'How much is the chocolate cake?'], [10, 'Arjun Nair', 'Hello, what time are you open?'], [11, 'Sana Khan', 'eggless milega kya?'], [12, 'Divya Menon', 'I feel so sad today']] as const)
-  await buyer.post(`/api/shop/crumbstudio/chat`, { name, phone: phone(n), text, key: crypto.randomUUID() })
+const buyer = app.visitor('buyer'), paidAt = await fillDays(buyer, cakes)
 await buyer.post(`/api/shop/giftcorner/orders`, { ...bag(gifts, { handover: 'courier', day: soon(8), hour: undefined, shipTo: { name: 'Meera Das', address: '4 Park Street, Flat 2', city: 'Kolkata', pincode: '700016' } }), items: [{ sizeId: gifts.size, answers: { words: 'Meera' } }] })
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
-await cakes.seller.post(`${cakes.at}/offers`, { name: 'New Year', kind: 'percent', value: 10, from: inDays(0), until: inDays(6) })
-await cakes.seller.post(`${cakes.at}/offers`, { name: 'Hello', kind: 'rupees', value: 20_000, code: 'HELLO200', leastPaise: 100_000, from: inDays(0), until: inDays(30) })
 // A seller's own domain, to look at: http://crumb.localhost:8787
 app.names.answers.add('crumb.localhost')
 await app.owner(`insert into store_domains (store_id, domain, way, code, state, on_at, next_check_at) select id, 'crumb.localhost', 'front', 'trytrytrytry', 'on', now(), now() + interval '1 day' from stores where handle = 'crumbstudio'`)
 
 // Instagram, which exists only here: three posts, one reply that is on, one that waits, and people who comment and write.
-const ig = app.instagram, ago = (h: number) => new Date(Date.now() - h * 3_600_000)
+const ig = app.instagram, sides = { instagram: ig, facebook: app.facebook, whatsapp: app.whatsapp }, connected = Object.values(sides).map(s => s.account), ago = (h: number) => new Date(Date.now() - h * 3_600_000)
 const arrive = async ([raw, headers]: [Buffer, Record<string, string>]) => {
   for (let i = 0; i < 2; i++) { await app.owner(`update lanes set free_at = '-infinity'`); if (!i) await buyer.ask('POST', '/api/meta', raw, headers); await app.work() }
 }
@@ -76,6 +64,27 @@ const secret = await deskPerson({ query: async (sql, values) => ({ rows: await a
 app.phones.sendCode = async (phone, code) => { await plainCode(phone, code); if (phone === DESK) console.log(`second code for the desk: ${appCode(secret, Math.floor(Date.now() / 30_000))}`) }
 setInterval(() => void app.work().catch(console.error), 2000)
 console.log(`\nBuyer   http://buyer.localhost:8787/crumbstudio\nOrder   http://buyer.localhost:8787${paidAt[0]!.replace('/api', '')}\nDomain  http://crumb.localhost:8787\nSeller  http://seller.localhost:8787, number ${OWNER} (owner) or ${HELPER} (helper)\nDesk    http://desk.localhost:8787, number ${DESK}\n`)
+
+// Type a comment or a message here, as if it came from Instagram, Facebook or WhatsApp. What goes out by itself is written below it.
+const seen = new Map(Object.entries(sides).map(([name, side]) => [name, side.sent.length]))
+console.log(`\nTry the automatic replies. Type one of these and press Enter:\n${HOW}\n`)
+createInterface({ input: process.stdin }).on('line', async line => {
+  if (!line.trim()) return
+  // The bakery's accounts. Since then the pretend ones are others, so that the gift shop can connect too.
+  const others = Object.values(sides).map(s => s.account)
+  Object.values(sides).forEach((s, i) => { s.account = connected[i]! })
+  const news = typed(line, sides)
+  Object.values(sides).forEach((s, i) => { s.account = others[i]! })
+  if (!news) return console.log(`Like this:\n${HOW}`)
+  const { status } = await buyer.ask('POST', '/api/meta', news[0], news[1])
+  console.log(status === 200 ? '   arrived. Nothing below in 15 seconds: it waits for you in Chats' : `   not taken: ${status}`)
+})
+setInterval(() => {
+  for (const [name, side] of Object.entries(sides)) {
+    for (const s of side.sent.slice(seen.get(name))) console.log(`   went out on ${name}${'way' in s ? { private: ', private', public: ', under the comment', talk: '' }[s.way] : ''}: ${s.text}`)
+    seen.set(name, side.sent.length)
+  }
+}, 500).unref()
 
 // A changed page is there after a reload, without a new start.
 const { readPages } = await import('../src/http/pages.ts')

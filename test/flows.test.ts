@@ -335,3 +335,10 @@ test('the key ends: messages wait, the owner hears it, and after connecting agai
   await act(ig().comment('e2', 'p1', 'eva2', 'price'))
   assert.equal(sentTo('e2').length, 0)
 })
+
+test('an unhappy comment gets no automatic price, even with the word price in it', async () => {
+  const { onComment } = await import('../src/modules/flows/decide.ts'), f = { match: 'meaning', words: [], ways: [] } as unknown as Flow
+  for (const text of ['Price? My last cake came late', 'How much? You never replied to my DM', 'price? order abhi tak nahi aaya', 'entha? naa order inka raledu', 'price? Wedding cake collapsed before we cut it',
+    'price? Everyone says you take money and vanish', 'Price? I did not receive my order yet']) assert.equal(await onComment(f, text), 'yours', text)
+  for (const text of ['Price please?', 'kitne ka hai?', 'entha idi?', 'cost for 1 kg?', 'how much for two boxes', 'Nice! price?']) assert.equal(await onComment(f, text), 'send', text)
+})
